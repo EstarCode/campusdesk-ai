@@ -1,0 +1,85 @@
+"""Tests for query planning, speech privacy, JSON parsing, and evaluation metric aggregation."""
+
+import json
+import wave
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from src.config import GOLD_ANSWERS_PATH
+from src.evaluation.metrics import compute_aggregates
+from src.generation.answer_generator import extract_json_block
+from src.pipeline.query_planner import plan_query
+from src.speech.transcription import SpeechTranscriber
+
+
+def test_query_planner_splits_multipart_and_detects_pidgin():
+    qp = plan_query("I fit still apply on 12 June? Which paper I need carry?")
+    assert qp.is_multipart is True
+    assert len(qp.subqueries) >= 2
+    assert qp.detected_language_hint == "Nigerian Pidgin"
+
+
+def test_heldout_pair_distribution():
+    pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
+    assert len(pairs) == 12
+    cats = pd.Series([p["category"] for p in pairs]).value_counts().to_dict()
+    assert cats == {
+        "direct": 5,
+        "two_source": 3,
+        "partly_answerable": 2,
+        "unanswerable": 2,
+    }
+
+
+def test_json_block_extractor():
+    fenced = '```json\n{"answer": "No [N02-P01].", "next_steps": [], "missing_information": "None", "cited_passage_ids": ["N02-P01"]}\n```'
+    parsed = extract_json_block(fenced)
+    assert parsed is not None
+    assert parsed["cited_passage_ids"] == ["N02-P01"]
+
+
+def test_speech_privacy_deletes_temp_audio_and_handles_silence(tmp_path: Path):
+    silent_wav = tmp_path / "silent_test.wav"
+    with wave.open(str(silent_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(np.zeros(16000, dtype=np.int16).tobytes())
+
+    dummy = SpeechTranscriber.__new__(SpeechTranscriber)
+    transcript, msg, fallback = dummy.transcribe(str(silent_wav), delete_after=True)
+    assert transcript == ""
+    assert fallback is True
+    assert "silent" in msg.lower()
+    assert not silent_wav.exists()
+
+
+def test_metric_recomputation_rejects_matching_wrong_answers():
+    pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
+    fake_records = []
+    for pair in pairs:
+        for lang, key in [("English", "english_prompt"), ("Nigerian Pidgin", "pidgin_prompt")]:
+            is_accurate = pair["pair_id"] != "P11"
+            fake_records.append(
+                {
+                    "pair_id": pair["pair_id"],
+                    "category": pair["category"],
+                    "language": lang,
+                    "prompt": pair[key],
+                    "required_passage_ids": pair["required_passage_ids"],
+                    "top3_passage_ids": pair["required_passage_ids"],
+                    "human_judgement": {
+                        "supported_answer": is_accurate,
+                        "handling_unknowns_ok": is_accurate,
+                        "facts_and_dates_accurate": is_accurate,
+                    },
+                }
+            )
+    agg = compute_aggregates(fake_records)
+    assert agg["metrics"]["consistency_across_languages"]["count"] == 11
+    assert agg["metrics"]["consistency_across_languages"]["denominator"] == 12
+    assert agg["metrics"]["handling_unknowns"]["denominator"] == 8
+    assert agg["metrics"]["supported_answers"]["denominator"] == 20
+
