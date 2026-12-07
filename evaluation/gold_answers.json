@@ -1,0 +1,156 @@
+[
+  {
+    "pair_id": "P01",
+    "category": "direct",
+    "primary_intent": "required_documents",
+    "english_prompt": "What file format and maximum file size does the bursary portal accept for uploads, and where can I get physical document verification?",
+    "pidgin_prompt": "Which kind file format and maximum MB size dem dey collect on portal, and where I go go for physical paper check?",
+    "required_passage_ids": ["N07-P01"],
+    "gold_facts": [
+      "Uploads must be readable PDF files not exceeding 5 MB per file",
+      "Physical verification is at Bursary Block B, Room 14",
+      "Desk hours are Monday to Friday, 9:00 AM to 3:00 PM (excluding public holidays)"
+    ],
+    "expected_missing_info": "None"
+  },
+  {
+    "pair_id": "P02",
+    "category": "direct",
+    "primary_intent": "fees",
+    "english_prompt": "What is the maximum annual Tuition Relief grant under Tier A, and is it paid as cash or credited to my fee ledger?",
+    "pidgin_prompt": "How much be di highest Tier A Tuition Relief grant per session, and dem dey pay am cash or put am for fee ledger?",
+    "required_passage_ids": ["N09-R05"],
+    "gold_facts": [
+      "Maximum Tier A Tuition Relief award is up to NGN 150,000 per session",
+      "It is credited directly to the student's 2025/2026 fee ledger, not paid as cash"
+    ],
+    "expected_missing_info": "None"
+  },
+  {
+    "pair_id": "P03",
+    "category": "direct",
+    "primary_intent": "deadlines",
+    "english_prompt": "How many working days after the shortlist is published does payment run, and what happens if a shortlisted student misses the 25 June bank confirmation cutoff?",
+    "pidgin_prompt": "How many working days after shortlist comot dem dey pay, and wetin go happen if student no confirm bank account on or before 25 June?",
+    "required_passage_ids": ["N05-P02"],
+    "gold_facts": [
+      "Payout batches run within 21 working days after the final shortlist is published",
+      "Bank details must be confirmed on or before 25 June 2026",
+      "Unconfirmed awards are held until the September supplementary batch"
+    ],
+    "expected_missing_info": "None"
+  },
+  {
+    "pair_id": "P04",
+    "category": "direct",
+    "primary_intent": "eligibility",
+    "english_prompt": "If a student has an uncleared library fine or uploads an unsigned HOD letter, what happens to their bursary application and payout?",
+    "pidgin_prompt": "If student get library fine wey e never settle or e upload HOD letter wey signature no dey, wetin go happen?",
+    "required_passage_ids": ["N08-P01"],
+    "gold_facts": [
+      "Students with unresolved library, lab, or hostel audit holds cannot receive payout until cleared by the Bursary Clearance Unit",
+      "Unsigned HOD attestation letters cause disqualification during screening"
+    ],
+    "expected_missing_info": "None"
+  },
+  {
+    "pair_id": "P05",
+    "category": "direct",
+    "primary_intent": "required_documents",
+    "english_prompt": "Can I receive my bursary payout into my father's commercial bank account if I do not have my own account yet?",
+    "pidgin_prompt": "I fit use my papa bank account receive bursary alert if I never open my own account?",
+    "required_passage_ids": ["N05-P01"],
+    "gold_facts": [
+      "No, parent, guardian, or third-party bank accounts are automatically rejected",
+      "Funds are paid strictly via a BVN-linked Nigerian commercial bank account in the student's own legal name on the ZIT portal"
+    ],
+    "expected_missing_info": "None"
+  },
+  {
+    "pair_id": "P06",
+    "category": "two_source",
+    "primary_intent": "deadlines",
+    "english_prompt": "Can I still apply on 12 June 2026, and which documents must every standard applicant attach?",
+    "pidgin_prompt": "I fit still apply on 12 June 2026? Which papers every normal applicant gats attach?",
+    "required_passage_ids": ["N02-P01", "N01-P02"],
+    "gold_facts": [
+      "No, applications closed on 10 June 2026 at 11:59 PM WAT (amended from 14 June 2026 by Notice N02)",
+      "Every applicant must still attach a valid ZIT Student ID card, 2025/2026 Session Tuition Fee Receipt, and signed HOD Attestation Letter"
+    ],
+    "expected_missing_info": "None"
+  },
+  {
+    "pair_id": "P07",
+    "category": "two_source",
+    "primary_intent": "eligibility",
+    "english_prompt": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no external scholarship. Am I eligible to apply?",
+    "pidgin_prompt": "I be full-time 300 level Engineering student wey get 2.35 CGPA and I no get any outside scholarship. I qualify apply?",
+    "required_passage_ids": ["N03-P01", "N03-P02", "N04-P01"],
+    "gold_facts": [
+      "Yes, the student is eligible",
+      "Full-time 300-level meets the 200-500 level full-time rule (N03-P01)",
+      "Notice N04 lowered the minimum CGPA from 2.50 to 2.20 for Engineering, Computing, and Vocational Technology, so 2.35 qualifies",
+      "Having no external scholarship satisfies the NGN 200,000 external award cap (N03-P02)"
+    ],
+    "expected_missing_info": "None"
+  },
+  {
+    "pair_id": "P08",
+    "category": "two_source",
+    "primary_intent": "required_documents",
+    "english_prompt": "If I lost my ZIT Student ID card before applying, what must I do and pay to get valid ID proof, and what other mandatory documents are needed?",
+    "pidgin_prompt": "If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement, and which other compulsory papers I need?",
+    "required_passage_ids": ["N09-R03", "N01-P02"],
+    "gold_facts": [
+      "Pay the NGN 3,000 Late Student ID Card Re-issuance Fee at Bursary Block B and upload the replacement slip",
+      "Also attach the 2025/2026 Session Tuition Fee Receipt and signed HOD Attestation Letter"
+    ],
+    "expected_missing_info": "None"
+  },
+  {
+    "pair_id": "P09",
+    "category": "partly_answerable",
+    "primary_intent": "deadlines",
+    "english_prompt": "What is the final application closing date, and how can a student submit a late appeal if they missed it?",
+    "pidgin_prompt": "Wetin be di final closing date to apply, and how student fit submit late appeal if deadline don pass?",
+    "required_passage_ids": ["N02-P01", "N01-P01"],
+    "gold_facts": [
+      "The final closing date is 10 June 2026 at 11:59 PM WAT (amended from 14 June 2026)",
+      "Late portal submissions are not accepted under the regular bursary cycle"
+    ],
+    "expected_missing_info": "The notices do not say whether a late appeal process or exception petition is available."
+  },
+  {
+    "pair_id": "P10",
+    "category": "partly_answerable",
+    "primary_intent": "fees",
+    "english_prompt": "How much is the Tier B books and lab equipment stipend, and can an approved recipient defer their grant to the next academic session?",
+    "pidgin_prompt": "How much be Tier B money for books and lab tools, and student wey dem approve fit shift di grant go next session?",
+    "required_passage_ids": ["N09-R06"],
+    "gold_facts": [
+      "The Tier B Books, Studio and Lab Equipment Stipend is NGN 45,000 per session paid into a verified BVN-linked bank account"
+    ],
+    "expected_missing_info": "The notices do not say whether an approved grant can be deferred to the next academic session."
+  },
+  {
+    "pair_id": "P11",
+    "category": "unanswerable",
+    "primary_intent": "fees",
+    "english_prompt": "Does the bursary office refund hostel accommodation fees for students living off-campus during industrial training?",
+    "pidgin_prompt": "Bursary office dey refund hostel accommodation money for students wey dey stay off-campus during IT?",
+    "required_passage_ids": [],
+    "gold_facts": [],
+    "expected_missing_info": "The notices do not cover hostel accommodation fee refunds or off-campus industrial training refunds."
+  },
+  {
+    "pair_id": "P12",
+    "category": "unanswerable",
+    "primary_intent": "eligibility",
+    "english_prompt": "Is there a separate travel or visa allowance for international exchange students under this bursary cycle?",
+    "pidgin_prompt": "Separate travel or visa allowance dey for international exchange students inside dis bursary cycle?",
+    "required_passage_ids": [],
+    "gold_facts": [],
+    "expected_missing_info": "The notices do not state anything about travel or visa allowances for international exchange students."
+  }
+]
+

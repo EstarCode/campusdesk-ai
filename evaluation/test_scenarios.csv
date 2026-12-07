@@ -1,0 +1,25 @@
+prompt_id,pair_id,category,primary_intent,language,prompt,required_passage_ids,expected_missing_info
+P01-EN,P01,direct,required_documents,English,"What file format and maximum file size does the bursary portal accept for uploads, and where can I get physical document verification?",N07-P01,None
+P01-PCM,P01,direct,required_documents,Nigerian Pidgin,"Which kind file format and maximum MB size dem dey collect on portal, and where I go go for physical paper check?",N07-P01,None
+P02-EN,P02,direct,fees,English,"What is the maximum annual Tuition Relief grant under Tier A, and is it paid as cash or credited to my fee ledger?",N09-R05,None
+P02-PCM,P02,direct,fees,Nigerian Pidgin,"How much be di highest Tier A Tuition Relief grant per session, and dem dey pay am cash or put am for fee ledger?",N09-R05,None
+P03-EN,P03,direct,deadlines,English,"How many working days after the shortlist is published does payment run, and what happens if a shortlisted student misses the 25 June bank confirmation cutoff?",N05-P02,None
+P03-PCM,P03,direct,deadlines,Nigerian Pidgin,"How many working days after shortlist comot dem dey pay, and wetin go happen if student no confirm bank account on or before 25 June?",N05-P02,None
+P04-EN,P04,direct,eligibility,English,"If a student has an uncleared library fine or uploads an unsigned HOD letter, what happens to their bursary application and payout?",N08-P01,None
+P04-PCM,P04,direct,eligibility,Nigerian Pidgin,"If student get library fine wey e never settle or e upload HOD letter wey signature no dey, wetin go happen?",N08-P01,None
+P05-EN,P05,direct,required_documents,English,Can I receive my bursary payout into my father's commercial bank account if I do not have my own account yet?,N05-P01,None
+P05-PCM,P05,direct,required_documents,Nigerian Pidgin,I fit use my papa bank account receive bursary alert if I never open my own account?,N05-P01,None
+P06-EN,P06,two_source,deadlines,English,"Can I still apply on 12 June 2026, and which documents must every standard applicant attach?",N02-P01;N01-P02,None
+P06-PCM,P06,two_source,deadlines,Nigerian Pidgin,I fit still apply on 12 June 2026? Which papers every normal applicant gats attach?,N02-P01;N01-P02,None
+P07-EN,P07,two_source,eligibility,English,I am a full-time 300-level Engineering student with a 2.35 CGPA and no external scholarship. Am I eligible to apply?,N03-P01;N03-P02;N04-P01,None
+P07-PCM,P07,two_source,eligibility,Nigerian Pidgin,I be full-time 300 level Engineering student wey get 2.35 CGPA and I no get any outside scholarship. I qualify apply?,N03-P01;N03-P02;N04-P01,None
+P08-EN,P08,two_source,required_documents,English,"If I lost my ZIT Student ID card before applying, what must I do and pay to get valid ID proof, and what other mandatory documents are needed?",N09-R03;N01-P02,None
+P08-PCM,P08,two_source,required_documents,Nigerian Pidgin,"If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement, and which other compulsory papers I need?",N09-R03;N01-P02,None
+P09-EN,P09,partly_answerable,deadlines,English,"What is the final application closing date, and how can a student submit a late appeal if they missed it?",N02-P01;N01-P01,The notices do not say whether a late appeal process or exception petition is available.
+P09-PCM,P09,partly_answerable,deadlines,Nigerian Pidgin,"Wetin be di final closing date to apply, and how student fit submit late appeal if deadline don pass?",N02-P01;N01-P01,The notices do not say whether a late appeal process or exception petition is available.
+P10-EN,P10,partly_answerable,fees,English,"How much is the Tier B books and lab equipment stipend, and can an approved recipient defer their grant to the next academic session?",N09-R06,The notices do not say whether an approved grant can be deferred to the next academic session.
+P10-PCM,P10,partly_answerable,fees,Nigerian Pidgin,"How much be Tier B money for books and lab tools, and student wey dem approve fit shift di grant go next session?",N09-R06,The notices do not say whether an approved grant can be deferred to the next academic session.
+P11-EN,P11,unanswerable,fees,English,Does the bursary office refund hostel accommodation fees for students living off-campus during industrial training?,,The notices do not cover hostel accommodation fee refunds or off-campus industrial training refunds.
+P11-PCM,P11,unanswerable,fees,Nigerian Pidgin,Bursary office dey refund hostel accommodation money for students wey dey stay off-campus during IT?,,The notices do not cover hostel accommodation fee refunds or off-campus industrial training refunds.
+P12-EN,P12,unanswerable,eligibility,English,Is there a separate travel or visa allowance for international exchange students under this bursary cycle?,,The notices do not state anything about travel or visa allowances for international exchange students.
+P12-PCM,P12,unanswerable,eligibility,Nigerian Pidgin,Separate travel or visa allowance dey for international exchange students inside dis bursary cycle?,,The notices do not state anything about travel or visa allowances for international exchange students.

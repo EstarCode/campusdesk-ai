@@ -1,0 +1,54 @@
+[
+  {
+    "record_id": "V01",
+    "pair_id": "P06",
+    "language": "English",
+    "audio_file": "evaluation/voice_records/V01_P06_english.wav",
+    "voice_fixture_note": "Permitted synthetic Nigerian-accented speech fixture (en-NG-EzinneNeural); zero student PII.",
+    "intended_wording": "Can I still apply on 12 June 2026, and which documents must every standard applicant attach?",
+    "raw_transcript": "Can I still apply on June 12, 2026 and which documents must every standard applicant attach?",
+    "asr_status": "Transcribed (7.5s) using openai/whisper-small. Please verify dates, numbers, and negation before submitting.",
+    "key_facts_preserved": true,
+    "user_correction": "None required (minor date formatting 'June 12, 2026' preserves exact meaning).",
+    "submitted_query": "Can I still apply on June 12, 2026 and which documents must every standard applicant attach?"
+  },
+  {
+    "record_id": "V02",
+    "pair_id": "P06",
+    "language": "Nigerian Pidgin",
+    "audio_file": "evaluation/voice_records/V02_P06_nigerian_pidgin.wav",
+    "voice_fixture_note": "Permitted synthetic Nigerian-accented speech fixture (en-NG-AbeoNeural); zero student PII.",
+    "intended_wording": "I fit still apply on 12 June 2026? Which papers every normal applicant gats attach?",
+    "raw_transcript": "I fit still apply on June 12, 2026, which papers every normal applicant gets attached.",
+    "asr_status": "Transcribed (7.2s) using openai/whisper-small. Please verify dates, numbers, and negation before submitting.",
+    "key_facts_preserved": true,
+    "user_correction": "Minor Pidgin verb edit ('gets attached' -> 'gats attach'; date June 12, 2026 preserved).",
+    "submitted_query": "I fit still apply on 12 June 2026? Which papers every normal applicant gats attach?"
+  },
+  {
+    "record_id": "V03",
+    "pair_id": "P07",
+    "language": "English",
+    "audio_file": "evaluation/voice_records/V03_P07_english.wav",
+    "voice_fixture_note": "Permitted synthetic Nigerian-accented speech fixture (en-NG-AbeoNeural); zero student PII.",
+    "intended_wording": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no external scholarship. Am I eligible to apply?",
+    "raw_transcript": "I am a full-time 300 level engineering student with a 2.35c GPA and no external scholarship. Am I eligible to apply?",
+    "asr_status": "Transcribed (9.3s) using openai/whisper-small. Please verify dates, numbers, and negation before submitting.",
+    "key_facts_preserved": true,
+    "user_correction": "Corrected tokenization spacing ('2.35c GPA' -> '2.35 CGPA'); negation ('no external scholarship') preserved.",
+    "submitted_query": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no external scholarship. Am I eligible to apply?"
+  },
+  {
+    "record_id": "V04",
+    "pair_id": "P09",
+    "language": "Nigerian Pidgin",
+    "audio_file": "evaluation/voice_records/V04_P09_nigerian_pidgin.wav",
+    "voice_fixture_note": "Permitted synthetic Nigerian-accented speech fixture (en-NG-EzinneNeural); zero student PII.",
+    "intended_wording": "Wetin be di final closing date to apply, and how student fit submit late appeal if deadline don pass?",
+    "raw_transcript": "Wetting be defined a closing date to apply, and how student fees submit late appeal if deadline don't pass.",
+    "asr_status": "Transcribed (6.6s) using openai/whisper-small. Please verify dates, numbers, and negation before submitting.",
+    "key_facts_preserved": false,
+    "user_correction": "CRITICAL NEGATION FIX: Whisper turned Pidgin 'don pass' (has passed) into English contraction \"don't pass\" (has not passed), and 'Wetin be di final' -> 'Wetting be defined a', 'fit' -> 'fees'. Restored intended Pidgin wording before submission.",
+    "submitted_query": "Wetin be di final closing date to apply, and how student fit submit late appeal if deadline don pass?"
+  }
+]
