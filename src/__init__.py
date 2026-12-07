@@ -1,0 +1,2 @@
+"""CampusDesk AI core package."""
+
