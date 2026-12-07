@@ -1,0 +1,71 @@
+"""BM25 lexical retriever with Nigerian Pidgin to English query term bridging."""
+
+import json
+import re
+from pathlib import Path
+from typing import Dict, List, Optional
+
+import numpy as np
+from rank_bm25 import BM25Okapi
+
+from src.config import BM25_INDEX_PATH
+from src.schemas import PassageRecord
+
+PIDGIN_LEXICAL_MAP: Dict[str, List[str]] = {
+    "moni": ["money", "fee", "ngn", "grant", "stipend"],
+    "paper": ["document", "documents", "letter", "receipt", "id"],
+    "papers": ["document", "documents", "letter", "receipt", "id"],
+    "carry": ["attach", "submit", "upload"],
+    "apply": ["application", "submit", "portal"],
+    "loss": ["lost", "missing", "replacement", "re-issuance"],
+    "comot": ["published", "released"],
+    "wey": ["which", "that"],
+    "papa": ["parent", "guardian", "third-party"],
+    "mama": ["parent", "guardian", "third-party"],
+    "shift": ["amendment", "replaces", "defer"],
+    "fit": ["can", "eligible", "qualify"],
+    "qualify": ["eligible", "eligibility", "cgpa"],
+    "outside": ["external", "concurrent"],
+    "fresher": ["first-year", "100-level"],
+    "gats": ["must", "mandatory", "required"],
+    "pass": ["exceeding", "maximum"],
+    "clear": ["cleared", "clearance", "hold"],
+    "alert": ["disbursement", "payout", "bank"],
+    "check": ["verification", "verify"],
+}
+
+
+def tokenize_with_expansion(text: str) -> List[str]:
+    """Tokenize text cleanly and append Pidgin-to-English lexical bridges."""
+    tokens = re.findall(r"[a-z0-9]+", text.lower())
+    expanded = list(tokens)
+    for tok in tokens:
+        if tok in PIDGIN_LEXICAL_MAP:
+            expanded.extend(PIDGIN_LEXICAL_MAP[tok])
+    return expanded
+
+
+class BM25Index:
+    """Persisted BM25Okapi index over tokenized passages."""
+
+    def __init__(
+        self,
+        passages: List[PassageRecord],
+        search_texts: List[str],
+        index_path: Optional[Path] = BM25_INDEX_PATH,
+    ):
+        self.passages = passages
+        tokenized = [tokenize_with_expansion(t) for t in search_texts]
+        self.bm25 = BM25Okapi(tokenized)
+        if index_path is not None:
+            index_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = [
+                {"passage_id": p.passage_id, "tokens": toks}
+                for p, toks in zip(passages, tokenized)
+            ]
+            index_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    def score_normalized(self, query: str) -> np.ndarray:
+        raw = np.array(self.bm25.get_scores(tokenize_with_expansion(query)), dtype=np.float32)
+        b_max = float(raw.max()) if len(raw) else 0.0
+        return raw / (b_max + 1e-8) if b_max > 0 else np.zeros_like(raw)
