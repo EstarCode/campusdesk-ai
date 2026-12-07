@@ -1,0 +1,130 @@
+"""Whisper ASR wrapper with editable transcript flow, text fallback, and ephemeral cleanup."""
+
+from math import gcd
+from pathlib import Path
+from typing import Optional, Tuple
+
+import numpy as np
+import soundfile as sf
+import torch
+from scipy.signal import resample_poly
+from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
+
+from src.config import ALLOW_MODEL_DOWNLOADS, ASR_FALLBACK_MODEL_ID, ASR_MODEL_ID
+
+
+class SpeechTranscriber:
+    """Whisper speech-to-text wrapper returning editable transcripts and fallback diagnostics."""
+
+    def __init__(self, model_id: str = ASR_MODEL_ID):
+        self.model_id = model_id
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.dtype = torch.float16 if self.device == "cuda" else torch.float32
+        local_only = not ALLOW_MODEL_DOWNLOADS
+
+        try:
+            self.processor = AutoProcessor.from_pretrained(model_id, local_files_only=local_only)
+            self.model = AutoModelForSpeechSeq2Seq.from_pretrained(
+                model_id, dtype=self.dtype, local_files_only=local_only
+            ).to(self.device)
+        except Exception:
+            self.model_id = ASR_FALLBACK_MODEL_ID
+            self.processor = AutoProcessor.from_pretrained(
+                self.model_id, local_files_only=local_only
+            )
+            self.model = AutoModelForSpeechSeq2Seq.from_pretrained(
+                self.model_id, dtype=self.dtype, local_files_only=local_only
+            ).to(self.device)
+
+        self.asr_pipe = pipeline(
+            "automatic-speech-recognition",
+            model=self.model,
+            tokenizer=self.processor.tokenizer,
+            feature_extractor=self.processor.feature_extractor,
+            device=0 if self.device == "cuda" else -1,
+        )
+
+    @staticmethod
+    def load_audio_16k(audio_path: Path) -> Tuple[np.ndarray, int]:
+        """Decode audio file and resample cleanly to mono 16 kHz float32."""
+        try:
+            data, sr = sf.read(str(audio_path), dtype="float32", always_2d=False)
+        except Exception:
+            import miniaudio
+
+            decoded = miniaudio.decode_file(
+                str(audio_path), output_format=miniaudio.SampleFormat.FLOAT32
+            )
+            sr = decoded.sample_rate
+            arr = np.asarray(decoded.samples, dtype=np.float32)
+            data = arr.reshape(-1, decoded.nchannels).mean(axis=1) if decoded.nchannels > 1 else arr
+
+        if data.ndim > 1:
+            data = np.mean(data, axis=1)
+        if sr != 16000 and len(data) > 0:
+            g = gcd(sr, 16000)
+            data = resample_poly(data, 16000 // g, sr // g).astype(np.float32)
+            sr = 16000
+        return data, sr
+
+    def transcribe(
+        self,
+        audio_path: Optional[str],
+        delete_after: bool = False,
+    ) -> Tuple[str, str, bool]:
+        """Transcribe audio file into an editable transcript with optional immediate deletion."""
+        if not audio_path:
+            return "", "No audio captured. Please type your question below (text fallback).", True
+
+        path_obj = Path(audio_path)
+        try:
+            if not path_obj.exists():
+                return "", "Audio file was not found. Please type your question manually.", True
+
+            audio_array, sr = self.load_audio_16k(path_obj)
+            duration_s = len(audio_array) / float(sr)
+            rms = float(np.sqrt(np.mean(np.square(audio_array)))) if len(audio_array) else 0.0
+
+            if duration_s < 0.35 or rms < 1e-4:
+                return (
+                    "",
+                    "Recording appears silent or too short (<0.35s). Review mic input or type your question manually.",
+                    True,
+                )
+
+            result = self.asr_pipe(
+                {"array": audio_array, "sampling_rate": sr},
+                generate_kwargs={"task": "transcribe", "language": "en"},
+            )
+            transcript = (result.get("text") or "").strip()
+            if not transcript:
+                return "", "ASR returned an empty transcript. Please use the text box fallback.", True
+
+            return (
+                transcript,
+                f"Transcribed ({duration_s:.1f}s) using {self.model_id}. Please verify dates, numbers, and negation before submitting.",
+                False,
+            )
+        except Exception as exc:
+            return (
+                "",
+                f"Transcription failed ({type(exc).__name__}). Please type or edit your question in the text box below.",
+                True,
+            )
+        finally:
+            if delete_after and path_obj.exists():
+                try:
+                    path_obj.unlink()
+                except OSError:
+                    pass
+
+
+_ASR_INSTANCE: Optional[SpeechTranscriber] = None
+
+
+def get_transcriber(model_id: str = ASR_MODEL_ID) -> SpeechTranscriber:
+    """Return cached singleton Whisper transcriber."""
+    global _ASR_INSTANCE
+    if _ASR_INSTANCE is None:
+        _ASR_INSTANCE = SpeechTranscriber(model_id=model_id)
+    return _ASR_INSTANCE
