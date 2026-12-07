@@ -1,0 +1,7 @@
+row_id,item_name,category,amount_ngn,applies_to,notes,effective_date
+N09-R01,Bursary Application Processing Fee,Application Fee,NGN 0 (Free),All undergraduate applicants,Submitting the online bursary form carries zero administrative charge.,2026-05-20
+N09-R02,Express Transcript and CGPA Verification Fee,Verification Fee,"NGN 2,500",Applicants requesting 48-hour expedited Exams & Records CGPA audit,Optional; standard departmental CGPA verification through the HOD is free.,2026-05-20
+N09-R03,Late Student ID Card Re-issuance Fee,Replacement Fee,"NGN 3,000",Applicants without a valid ZIT Student ID card who need a replacement slip,Payable at Bursary Block B before uploading the replacement slip as ID proof.,2026-05-20
+N09-R04,Portal Document Correction and Re-upload Admin Fee,Correction Fee,"NGN 1,500",Applicants unlocking a submitted application before the closing deadline,Unlock requests are permitted only before the official application closing date.,2026-06-01
+N09-R05,Grant Tier A - Tuition Relief Maximum Award,Grant Award Cap,"Up to NGN 150,000 per session",Approved Tuition Relief recipients (credited directly to fee ledger),"Covers verified 2025/2026 tuition balance up to the NGN 150,000 cap.",2026-05-20
+N09-R06,"Grant Tier B - Books, Studio and Lab Equipment Stipend",Grant Award Cap,"NGN 45,000 per session",Approved stipends paid into verified student BVN-linked bank accounts,Disbursed directly to the student's verified bank account within the payout batch.,2026-05-20
