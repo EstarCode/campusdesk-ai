@@ -104,7 +104,15 @@ def test_chat_ui_submit_example_and_clear():
     )
     assert len(auto_hist) == 3
     assert "N09-R01" in auto_hist[1]["metadata"]["title"]
+    assert "[N09-R01]" not in auto_hist[2]["content"]
     assert "Free" in auto_hist[2]["content"] or "NGN 0" in auto_hist[2]["content"]
+
+    class _DisplayOnlyEvt:
+        value = {"display_text": "CGPA eligibility"}
+
+    disp_hist, _ = handle_example_select([], "Auto", "encoder", "verified", _DisplayOnlyEvt())
+    assert len(disp_hist) == 3
+    assert "N04-P01" in disp_hist[1]["metadata"]["title"]
 
 
 def test_heldout_pair_distribution():

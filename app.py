@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import gradio as gr
@@ -13,6 +14,7 @@ logger = logging.getLogger(__name__)
 
 APP_TITLE = "CampusDesk AI"
 LANGUAGE_MODE_CHOICES = ["Auto", *LANGUAGE_CHOICES]
+_INLINE_CITATION_RE = re.compile(r"\s*\[N\d{2}-[PR]\d{2}(?:,\s*N\d{2}-[PR]\d{2})*\]")
 
 APP_THEME = gr.themes.Base(
     primary_hue="slate",
@@ -49,23 +51,33 @@ footer {
     letter-spacing: -0.02em;
     color: var(--body-text-color);
 }
+#cd-topbar > .form {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
 #cd-lang {
     flex: 0 0 auto !important;
     width: 148px !important;
-    min-width: 138px !important;
+    min-width: 136px !important;
     max-width: 165px !important;
     background: transparent !important;
 }
 #cd-lang .wrap {
     border-radius: 999px !important;
+    min-height: 34px !important;
     font-size: 0.84rem !important;
 }
 #cd-clear {
     flex: 0 0 auto !important;
     width: auto !important;
+    height: 34px !important;
     border-radius: 999px !important;
     font-size: 0.84rem !important;
-    padding: 0.35rem 0.9rem !important;
+    padding: 0 0.9rem !important;
     box-shadow: none !important;
 }
 #cd-chat {
@@ -74,9 +86,19 @@ footer {
     box-shadow: none !important;
     padding: 0 !important;
 }
+#cd-chat .placeholder {
+    border: none !important;
+    background: transparent !important;
+}
 #cd-chat .bubble-wrap {
     background: transparent !important;
     padding: 0.25rem 0 !important;
+}
+#cd-chat .thought-group {
+    border-radius: 14px !important;
+    background: var(--background-fill-secondary) !important;
+    padding: 0.5rem 0.85rem !important;
+    margin: 0.2rem 0 0.45rem 0 !important;
 }
 #cd-chat .bubble.bot-row {
     max-width: 100% !important;
@@ -187,11 +209,11 @@ STARTER_PROMPTS = [
         "text": "I fit still apply on 12 June 2026? Which paper I need carry?",
     },
     {
-        "display_text": "300-level CGPA eligibility",
+        "display_text": "CGPA eligibility",
         "text": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no outside scholarship. Am I eligible?",
     },
     {
-        "display_text": "Lost ID fee & papers",
+        "display_text": "Lost ID replacement fee",
         "text": "If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement, and which other compulsory papers I need?",
     },
     {
@@ -200,6 +222,8 @@ STARTER_PROMPTS = [
     },
 ]
 
+_STARTER_BY_DISPLAY = {item["display_text"]: item["text"] for item in STARTER_PROMPTS}
+
 
 def _resolve_reply_language(query: str, reply_language: str) -> str:
     if reply_language in LANGUAGE_CHOICES:
@@ -207,21 +231,27 @@ def _resolve_reply_language(query: str, reply_language: str) -> str:
     return detect_language_hint(query)
 
 
+def _clean_display_text(text: str) -> str:
+    return _INLINE_CITATION_RE.sub("", text).strip()
+
+
 def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
     transcriber = get_transcriber()
     transcript, status_msg, had_error = transcriber.transcribe(audio_filepath, delete_after=True)
     if not had_error and transcript:
-        return transcript, "Voice transcribed — review or press Enter to send."
+        return transcript, ""
+    if "silent" in status_msg.lower() or "short" in status_msg.lower():
+        return "", "No speech detected — try again or type your question."
     return transcript, status_msg
 
 
 def _format_answer_markdown(resp) -> str:
-    lines = [resp.grounded.answer]
+    lines = [_clean_display_text(resp.grounded.answer)]
     if resp.grounded.next_steps:
         lines.append("\n**Next steps**")
-        lines.extend(f"- {step}" for step in resp.grounded.next_steps)
+        lines.extend(f"- {_clean_display_text(step)}" for step in resp.grounded.next_steps)
     if resp.grounded.missing_information and resp.grounded.missing_information.lower() != "none":
-        lines.append(f"\n> **Not covered:** {resp.grounded.missing_information}")
+        lines.append(f"\n> **Not covered:** {_clean_display_text(resp.grounded.missing_information)}")
     if resp.grounded.citation_warnings and not resp.grounded.cited_passage_ids:
         lines.append(f"\n*{'; '.join(resp.grounded.citation_warnings)}*")
     return "\n".join(lines)
@@ -269,7 +299,7 @@ def handle_composer_audio(
         updated_cache[audio_path] = transcript
     return (
         gr.update(value={"text": merged, "files": []}),
-        gr.update(value=f"*{status_msg}*", visible=bool(status_msg)),
+        gr.update(value=f"*{status_msg}*" if status_msg else "", visible=bool(status_msg)),
         updated_cache,
     )
 
@@ -363,10 +393,14 @@ def handle_example_select(
     response_mode: str,
     evt: gr.SelectData,
 ):
-    query = evt.value.get("text", "") if isinstance(evt.value, dict) else str(evt.value or "")
-    if not query.strip():
+    if isinstance(evt.value, dict):
+        raw_val = evt.value.get("text") or evt.value.get("display_text") or ""
+    else:
+        raw_val = str(evt.value or "")
+    query = _STARTER_BY_DISPLAY.get(raw_val, raw_val).strip()
+    if not query:
         return list(history or []), gr.update(value="", visible=False)
-    updated = _append_turn(history, query.strip(), reply_language, classifier_choice, response_mode)
+    updated = _append_turn(history, query, reply_language, classifier_choice, response_mode)
     return updated, gr.update(value="", visible=False)
 
 
@@ -420,11 +454,11 @@ def build_demo() -> gr.Blocks:
 
         composer = gr.MultimodalTextbox(
             sources=["microphone", "upload"],
-            file_types=["audio"],
+            file_types=["audio", ".webm"],
             file_count="single",
             lines=1,
             max_lines=6,
-            placeholder="Ask anything...",
+            placeholder="Ask anything",
             show_label=False,
             submit_btn=True,
             elem_id="cd-composer",
