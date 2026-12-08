@@ -10,7 +10,6 @@ tags:
   - nigerian-pidgin
   - bursary
   - multilingual
-  - zero-shot
 pipeline_tag: text-classification
 base_model: Davlan/afro-xlmr-small
 datasets:
@@ -22,55 +21,47 @@ metrics:
 
 # CampusDesk AI — Intent Classifier
 
-A fine-tuned **Davlan/afro-xlmr-small** (AfroXLMR-Small) model for 4-class intent classification of student bursary enquiries in **English and Nigerian Pidgin Creole (PCM)**.
+Fine-tuned `Davlan/afro-xlmr-small` checkpoint for 4-class intent routing on English and Nigerian Pidgin bursary queries.
 
-Built as part of the **CampusDesk AI** capstone project — a retrieval-augmented generation (RAG) system for a Nigerian tertiary institution's bursary desk.
-
----
-
-## Model Description
+## Model Summary
 
 | Property | Value |
 |---|---|
 | Base model | `Davlan/afro-xlmr-small` |
-| Fine-tuning task | 4-class intent classification |
+| Classes | `deadlines`, `eligibility`, `required_documents`, `fees` |
 | Languages | English (`en`), Nigerian Pidgin (`pcm`) |
-| Training set size | 88 samples (136 total, 88/24/24 split) |
-| Test Macro-F1 | **1.000** |
-| Validation Macro-F1 | **1.000** |
-| Inference latency | ~55 ms/query (CPU) |
-| Confused pairs | 0 |
+| Dataset size | 136 synthetic samples (88 train / 24 val / 24 test; 0 family overlap) |
+| Validation Macro-F1 (n=24) | `1.0000` |
+| Test Macro-F1 (n=24) | `1.0000` |
+| CPU latency | `55.436 ms` per query |
 
-### Intent Classes
+## Intent Classes
 
-| Label | Description | Examples |
+| Label | Scope | Example |
 |---|---|---|
-| `deadlines` | Questions about submission dates, deadlines | "When is the deadline to apply?" |
-| `eligibility` | Questions about who qualifies | "Am I eligible for bursary?" |
-| `required_documents` | Questions about what to submit | "Wetin dem need make I submit?" |
-| `fees` | Questions about amounts, tiers, payment | "How much bursary money I go get?" |
+| `deadlines` | Dates, windows, submission cutoffs | "When is the deadline to apply?" |
+| `eligibility` | Academic level, CGPA, scholarship caps | "Am I eligible for bursary?" |
+| `required_documents` | Mandatory attachments, formats, affidavits | "Wetin dem need make I submit?" |
+| `fees` | Application charges, stipends, tiers | "How much bursary money I go get?" |
 
----
+## Training Configuration
 
-## Training Details
+- **Epochs:** `8`
+- **Learning rate:** `5e-5`
+- **Warmup steps:** `5`
+- **Batch size:** `8` (train), `16` (eval)
+- **Max sequence length:** `96`
+- **Weight decay:** `0.01`
+- **Seed:** `42`
 
-- **Epochs:** 8
-- **Learning rate:** 5e-5
-- **Warmup steps:** 5
-- **Seed:** 42
-- **Batch size:** 8 (train), 16 (eval)
-- **Framework:** Hugging Face Transformers 5.x
-- **Hardware:** CPU (Windows, Python 3.14)
+## Baseline Comparison (Synthetic Test Split, n=24)
 
-### Dataset Split
+| Model | Val Macro-F1 | Test Macro-F1 | Latency / Query | Test Errors |
+|---|---:|---:|---:|---:|
+| `TF-IDF + LogisticRegression` (`char_wb`, `C=2.0`) | `0.8325` | `0.9143` | `0.096 ms` | 2 (`REQ-031`, `REQ-032`) |
+| `Davlan/afro-xlmr-small` (fine-tuned) | `1.0000` | `1.0000` | `55.436 ms` | 0 |
 
-- **Train:** 88 samples (22 per intent, balanced)
-- **Validation:** 24 samples (6 per intent)
-- **Test:** 24 samples (6 per intent; 136 total = 34 per intent overall)
-- **Zero family overlap** across splits (no data leakage)
-- **Bilingual balance:** 68 English + 68 Nigerian Pidgin
-
----
+On the 24-sample synthetic held-out split, the fine-tuned encoder resolved the two boundary errors (`REQ-031`, `REQ-032`, which paired time-window constraints with document terms) at higher CPU inference cost (`55.436 ms` vs `0.096 ms`).
 
 ## Usage
 
@@ -84,50 +75,16 @@ clf = pipeline(
     top_k=1,
 )
 
-query = "When is the deadline to submit bursary documents?"
-result = clf(query)[0][0]
-print(result["label"], round(result["score"], 4))  # -> deadlines
+result = clf("When is the deadline to submit bursary documents?")[0][0]
+print(result["label"], round(result["score"], 4))
 ```
-
----
-
-## Comparison with Baseline
-
-| Model | Val F1 | Test F1 | Latency | Confused |
-|---|---|---|---|---|
-| TF-IDF + Logistic Regression | 0.8325 | 0.9143 | 0.096 ms | 2 pairs |
-| **AfroXLMR-Small (fine-tuned)** | **1.000** | **1.000** | 55.4 ms | **0** |
-
-On the 24-sample synthetic held-out split, the fine-tuned encoder reaches `1.0000` Macro-F1 (`0` confused pairs vs. `2` for TF-IDF) at `55.4 ms/query` CPU latency, eliminating the baseline's cross-lingual errors on temporal/document boundaries.
-
----
-
-## Citation
-
-If you use this model, please cite:
-
-```bibtex
-@misc{campusdesk2026,
-  title   = {CampusDesk AI: Bilingual RAG for Nigerian University Bursary Enquiries},
-  year    = {2026},
-  note    = {Capstone project. Fine-tuned AfroXLMR-Small for 4-class intent classification
-             in English and Nigerian Pidgin Creole.}
-}
-```
-
----
 
 ## Limitations
 
-- Trained on **synthetic** ZIT bursary data — real-world queries may differ
-- 4 intents only — out-of-scope queries will be misclassified
-- Nigerian Pidgin coverage based on West African PCM; regional dialects may vary
-- No GPU optimization applied; latency is CPU-only
-
----
+- Trained on 88 synthetic ZIT bursary queries; performance on out-of-domain or real campus phrasing is not evaluated.
+- Closed-set 4-class taxonomy; out-of-scope queries are forced into one of the four labels.
+- Measured latency reflects unquantized CPU inference (`~55.4 ms/query`).
 
 ## Related
 
-- 📦 Dataset: [campusdesk-ai-dataset](https://huggingface.co/datasets/Estarcode/campusdesk-ai-dataset)
-- 🤖 Full system: CampusDesk AI RAG pipeline (`verified` bilingual grounding with optional `Qwen2.5-1.5B`/`3B` LLM mode)
-
+- Dataset: [Estarcode/campusdesk-ai-dataset](https://huggingface.co/datasets/Estarcode/campusdesk-ai-dataset)

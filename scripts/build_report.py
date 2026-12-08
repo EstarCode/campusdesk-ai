@@ -51,6 +51,9 @@ def build_report(output_pdf: Path | None = None) -> Path:
     enc_cls = cmp_data["fine_tuned_encoder"]
     voice_records = json.loads(VOICE_RECORDS_JSON_PATH.read_text(encoding="utf-8"))
 
+    retest_lat_s = _mean_total_latency_s(load_jsonl(RETEST_RESULTS_PATH)) if RETEST_RESULTS_PATH.exists() else 0.0
+    verified_lat_s = _mean_total_latency_s(load_jsonl(VERIFIED_RESULTS_PATH)) if VERIFIED_RESULTS_PATH.exists() else 0.0
+
     rows_html = (
         _format_eval_row("<strong>Initial LLM Baseline</strong> (<code>e2e_results.jsonl</code>, <code>Qwen2.5-0.5B</code>)", E2E_RESULTS_PATH)
         + _format_eval_row("<strong>Post-Fix LLM Retest</strong> (<code>retest_results.jsonl</code>, <code>Qwen2.5-1.5B</code>)", RETEST_RESULTS_PATH)
@@ -89,7 +92,7 @@ def build_report(output_pdf: Path | None = None) -> Path:
         across <strong>9 synthetic official sources</strong> (8 PDF notices <code>N01</code>–<code>N08</code> and 1 CSV fee table <code>N09</code>)
         segmented into <strong>17 immutable section/row passages</strong> (<code>N01-P01</code> through <code>N09-R06</code>).
         The pipeline runs <code>QueryPlanner &rarr; IntentClassifier &rarr; HybridRetriever &rarr; AmendmentResolver &amp; ConstraintChecker &rarr; VerifiedResponseGenerator / GroundedGenerator &rarr; CitationValidator</code>,
-        preceded for voice queries by local Whisper ASR (<code>openai/whisper-small</code>) into an editable verification box in Gradio.
+        preceded for voice queries by local Whisper ASR (<code>openai/whisper-small</code>) into an editable chat composer in Gradio.
       </p>
 
       <h2>2. Key Design Choice: Hybrid Retrieval with Soft Intent Bonus &amp; Sub-Query Fusion</h2>
@@ -168,7 +171,7 @@ def build_report(output_pdf: Path | None = None) -> Path:
         <li>
           <strong>Failure 1 — Small-LM Pidgin &amp; JSON Collapse (<code>P01-PCM</code>, <code>P06-PCM</code>) &amp; Token Clipping (<code>P03-EN</code>, <code>P08-EN</code>):</strong>
           <code>Qwen2.5-0.5B-Instruct</code> failed the JSON contract on 17/24 prompts and dropped citations on 10/12 Pidgin queries; upgrading to <code>Qwen2.5-1.5B-Instruct</code> improved citations (7/24 &rarr; 20/24), while long replies clipped at <code>max_new_tokens=240</code>.
-          <em>Fix applied:</em> Raised LLM <code>max_new_tokens=320</code> and deployed a citation-locked bilingual synthesizer (<code>verified</code> default mode) that delivers genuine Nigerian Pidgin/English summaries and grounded <code>next_steps</code> checklists in &lt;0.2s on CPU. <em>Next change:</em> Pair constrained JSON decoding with GPU <code>Qwen2.5-3B-Instruct</code> (in the Colab notebook) for richer generative paraphrasing.
+          <em>Fix applied:</em> Raised LLM <code>max_new_tokens=320</code> and deployed a citation-locked bilingual synthesizer (<code>verified</code> default mode) that delivers grounded Nigerian Pidgin/English replies and <code>next_steps</code> checklists in ~{verified_lat_s:.2f}s mean CPU latency. <em>Next change:</em> Pair constrained JSON decoding with GPU <code>Qwen2.5-3B-Instruct</code> for generative paraphrasing.
         </li>
         <li>
           <strong>Failure 2 — Negation Reversal &amp; Date Blindness (<code>P05-EN</code>, <code>P06-EN</code>):</strong>
@@ -178,16 +181,16 @@ def build_report(output_pdf: Path | None = None) -> Path:
         <li>
           <strong>Failure 3 — Unanswerable Guessing (<code>P09</code>, <code>P11</code>) &amp; Whisper Pidgin Negation Flip (<code>V04</code>):</strong>
           <code>0.5B</code>/<code>1.5B</code> LMs invented policies on silent topics (<code>1/8</code> on <code>Handling Unknowns</code>). Separately, across {len(voice_records)} Whisper ASR fixtures (<code>voice_4_records.json</code>), Nigerian Pidgin <code>V04</code> turned <em>"if deadline <strong>don pass</strong>"</em> into <em>"if deadline <strong>don't pass</strong>"</em>.
-          <em>Fix applied:</em> Added concept-level gap detection (<code>detect_uncovered_clauses()</code>) so unsupported clauses explicitly state evidentiary gaps without citations/steps, and enforced editable ASR transcripts with negation review warnings. <em>Next change:</em> Fine-tune or prompt-condition Whisper with West African Pidgin lexical hints.
+          <em>Fix applied:</em> Added concept-level gap detection (<code>detect_uncovered_clauses()</code>) so unsupported clauses state evidentiary gaps without citations/steps, and routed Whisper transcripts into an editable composer for user review before sending. <em>Next change:</em> Fine-tune or prompt-condition Whisper with West African Pidgin lexical hints.
         </li>
       </ul>
 
       <h2>5. Privacy &amp; Observed Trade-Off</h2>
       <p>
-        <strong>Privacy Note (Verified Against Code):</strong> All spoken inputs in <code>app.py</code> and <code>src/speech/transcription.py</code> execute locally via Whisper (<code>local_files_only=True</code> by default) into an editable verification box and call <code>Path.unlink()</code> immediately after transcription (<code>delete_after=True</code>, covered by pytest). Live queries stay strictly in memory; all notices, fee tables, and Nigerian-accented neural TTS fixtures (<code>evaluation/voice_records/</code>) use fictional ZIT scenarios with zero student PII.
+        <strong>Privacy Note (Verified Against Code):</strong> All spoken inputs in <code>app.py</code> and <code>src/speech/transcription.py</code> execute locally via Whisper (<code>local_files_only=True</code> by default) into the editable composer and call <code>Path.unlink()</code> immediately after transcription (<code>delete_after=True</code>, covered by pytest). Live queries stay strictly in memory; all notices, fee tables, and Nigerian-accented synthetic TTS fixtures (<code>evaluation/voice_records/</code>) use fictional ZIT scenarios with zero student PII.
       </p>
       <p>
-        <strong>Core Trade-Off — Generative Fluency &amp; CPU Latency vs. Deterministic Grounding:</strong> Running unconstrained <code>Qwen2.5-1.5B</code> on CPU takes ~203.79s/query while reaching only 40.0% supported answers and 12.5% unknown handling. Separating fast CPU inference (<code>verified</code> mode: ~0.14s/query, 100% factual &amp; bilingual parity) from GPU generative synthesis (<code>CAMPUSDESK_RESPONSE_MODE=llm</code> with pre-verified constraints on Colab T4) eliminates both CPU wait times and silent policy fabrications.
+        <strong>Core Trade-Off — Generative Fluency &amp; CPU Latency vs. Grounded Reliability:</strong> Running unconstrained <code>Qwen2.5-1.5B</code> on CPU took ~{retest_lat_s:.2f}s/query while reaching 40.0% supported answers and 12.5% unknown handling on the 24-prompt synthetic suite. Separating fast CPU inference (<code>verified</code> mode: ~{verified_lat_s:.2f}s/query, 20/20 supported and 12/12 cross-language parity via scoped templates) from GPU generative synthesis (<code>CAMPUSDESK_RESPONSE_MODE=llm</code> with pre-verified constraints on T4/Colab) avoids CPU wait times and silent policy fabrications.
       </p>
     </body>
     </html>

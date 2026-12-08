@@ -21,158 +21,108 @@ tags:
   - afro-xlmr
 ---
 
-# CampusDesk AI — Bilingual & Voice Campus Bursary Helpdesk (ZIT)
+# CampusDesk AI
 
-CampusDesk AI is an end-to-end **bilingual (English & Nigerian Pidgin)**, voice-enabled Retrieval-Augmented Generation (RAG) assistant built for the fictional **Zaria Institute of Technology (ZIT) Student Bursary & Welfare Office**. It combines intent classification (`TF-IDF + LogisticRegression` vs. fine-tuned `Davlan/afro-xlmr-small`), hybrid dense + lexical passage retrieval with sub-query fusion, deterministic amendment resolution (`N02 -> N01`, `N04 -> N03`) and policy constraint checks, citation validation, and local Whisper speech transcription in a Gradio web app and a single all-in-one Google Colab notebook.
-
----
-
-## Architecture Overview
-
-```text
-User Query (Text or Voice Audio via Whisper ASR -> Editable Transcript Box)
-   │
-   ▼
-[1. Query Planner]        src/pipeline/query_planner.py
-   │  ├─ Bilingual cue detection (English / Nigerian Pidgin)
-   │  └─ Clause splitter (full query + coherent sub-queries)
-   ▼
-[2. Intent Classifier]    src/classification/classifier.py
-   │  ├─ Baseline: TF-IDF (char_wb, C=2.0) + LogisticRegression
-   │  └─ Encoder:  Fine-tuned Davlan/afro-xlmr-small (4 intents)
-   ▼
-[3. Hybrid Retriever]     src/retrieval/retriever.py
-   │  ├─ Dense:   intfloat/multilingual-e5-small (cosine over passage_embeddings.npz)
-   │  ├─ Lexical: BM25Okapi with Pidgin term bridging (bm25_corpus.json)
-   │  └─ Rerank:  0.62*dense + 0.38*BM25 + 0.08*intent_bonus (max-pooled sub-queries, top-3)
-   ▼
-[4. Amendment & Policy]   src/amendments/resolver.py
-   │  ├─ Scopes dated amendments (hides superseded N01-P01 while preserving N01-P02 & N03-P02)
-   │  └─ Evaluates closing-date, CGPA/STEM, external scholarship cap, and parent-bank constraints
-   ▼
-[5. Response Synthesizer] src/generation/answer_generator.py
-   │  ├─ Default `verified` mode: Bilingual grounded English/Pidgin reply + next_steps + gap flags
-   │  └─ Optional `llm` mode (Colab GPU / env): Qwen2.5 + pre-verified checks + safe fallback
-   ▼
-[6. Citation Validator]   src/grounding/citation_validator.py
-      └─ Strips hallucinated passage IDs, syncs inline [PASSAGE_ID] tags, enforces empty steps on unknowns
-```
+Bilingual (English and Nigerian Pidgin) text and voice Retrieval-Augmented Generation (RAG) helpdesk for the fictional Zaria Institute of Technology (ZIT) Bursary & Welfare Office. Answers student enquiries over 9 synthetic policy notices (`N01`–`N08` PDFs and `N09` CSV, 17 passages) with dated amendment scoping, constraint checks, source citations, and local Whisper transcription.
 
 ---
 
-## Directory Structure
+## Architecture
 
-```text
-capstone/
-├── data/
-│   ├── raw/pdf/                  # 8 synthetic ZIT bursary PDF notices (N01–N08)
-│   ├── raw/csv/                  # bursary_fees_and_tiers.csv (N09)
-│   ├── processed/passages.jsonl  # 17 deterministic section/row passages (N01-P01 .. N09-R06)
-│   ├── manifests/source_manifest.csv
-│   └── intent_dataset.csv        # 136 bilingual requests across 64 families (88 train / 24 val / 24 test)
-├── notebooks/
-│   └── CampusDesk_AI_Colab.ipynb # Unified executed all-in-one Colab & local notebook
-├── artifacts/
-│   ├── baseline/tfidf_baseline.joblib
-│   ├── fine_tuned/               # Saved Davlan/afro-xlmr-small checkpoint, tokenizer & label_map.json
-│   └── classifier_comparison.json
-├── indexes/
-│   ├── passage_embeddings.npz    # Multilingual-E5 embeddings
-│   └── bm25_corpus.json          # BM25 tokenized index
-├── src/
-│   ├── config.py
-│   ├── schemas.py
-│   ├── classification/           # classifier.py, model_loader.py
-│   ├── document_processing/      # extractors.py, chunker.py, index_builder.py
-│   ├── retrieval/                # bm25.py, semantic.py, reranker.py, retriever.py
-│   ├── amendments/               # resolver.py
-│   ├── generation/               # answer_generator.py
-│   ├── speech/                   # transcription.py
-│   ├── grounding/                # citation_validator.py
-│   ├── pipeline/                 # query_planner.py, orchestrator.py
-│   └── evaluation/               # metrics.py
-├── evaluation/
-│   ├── gold_answers.json         # 12 held-out bilingual evaluation pairs (24 prompts)
-│   ├── test_scenarios.csv
-│   ├── actual_outputs/e2e_results.jsonl
-│   ├── retest_outputs/retest_results.jsonl
-│   ├── verified_outputs/verified_results.jsonl
-│   ├── voice_records/            # 4 Nigerian-accented WAVs + voice_4_records.json
-│   ├── failure_traces.md
-│   └── recompute_metrics.py
-├── tests/                        # Unit & integration tests (pytest)
-├── scripts/                      # Corpus, dataset, training, index, voice, eval, judgement, and report CLIs
-├── report/technical_report.pdf   # 2-page technical report
-├── app.py                        # Gradio web UI
-└── requirements.txt
-```
+| Stage | Module | Role |
+|---|---|---|
+| Voice ASR | `src/speech/transcription.py` | Local `openai/whisper-small` transcription with immediate temp audio deletion |
+| Query Planner | `src/pipeline/query_planner.py` | English / Nigerian Pidgin detection and multi-clause query splitting |
+| Intent Classifier | `src/classification/classifier.py` | 4-class intent routing (`Davlan/afro-xlmr-small` default; `TF-IDF` baseline) |
+| Hybrid Retriever | `src/retrieval/retriever.py` | `multilingual-e5-small` cosine similarity + Pidgin-bridged `BM25Okapi` + soft intent bonus (`+0.08`) |
+| Amendment & Policy | `src/amendments/resolver.py` | Scoped amendment resolution (`N02 -> N01`, `N04 -> N03`) and date, CGPA, and bank checks |
+| Response Generator | `src/generation/answer_generator.py` | `verified` bilingual synthesizer (default) or optional `llm` (`Qwen2.5`) mode |
+| Citation Validator | `src/grounding/citation_validator.py` | Drops unretrieved IDs, syncs citations, clears steps on unanswerable queries |
+
+---
+
+## Repository Layout
+
+| Path | Contents |
+|---|---|
+| `app.py` | Gradio conversational UI (`Auto` language detection, unified text/mic composer, collapsible `Sources` drawer) |
+| `src/` | Pipeline modules, schemas, config (`.env` / `SPACE_ID` aware), and metric utilities |
+| `data/` | Synthetic ZIT raw PDFs (`N01`–`N08`), fee schedule CSV (`N09`), `passages.jsonl`, `source_manifest.csv`, `intent_dataset.csv` |
+| `artifacts/` | Saved TF-IDF baseline (`baseline/`), fine-tuned Afro-XLM-R checkpoint (`fine_tuned/`), and `classifier_comparison.json` |
+| `indexes/` | Precomputed `passage_embeddings.npz` and `bm25_corpus.json` |
+| `evaluation/` | 24 held-out prompts (`gold_answers.json`), voice WAV fixtures (`voice_records/`), run logs, `failure_traces.md`, and `recompute_metrics.py` |
+| `notebooks/` | Self-contained Colab and local runner (`CampusDesk_AI_Colab.ipynb`) |
+| `scripts/` | Build, training, evaluation, and PDF report (`build_report.py`) scripts |
+| `tests/` | Unit and integration test suite (`pytest`) |
+| `report/` | Compiled 2-page report (`technical_report.pdf`) |
 
 ---
 
 ## Quick Start
 
-### 1. Environment Setup (Windows PowerShell)
+### Local Setup (Windows PowerShell)
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip.exe install -r requirements.txt
 Copy-Item .env.example .env
+.venv\Scripts\python.exe app.py
 ```
 
-### 2. Full Pipeline Rebuild & Local Gradio Launch
+Open `http://127.0.0.1:7860`. Models load from local cache by default (`CAMPUSDESK_ALLOW_MODEL_DOWNLOADS=0`); set `CAMPUSDESK_ALLOW_MODEL_DOWNLOADS=1` on a fresh machine for initial downloads.
+
+### Rebuild Data, Models, and Indexes
+
 ```powershell
 .venv\Scripts\python.exe -m scripts.build_corpus
 .venv\Scripts\python.exe -m scripts.build_intent_dataset
 .venv\Scripts\python.exe -m scripts.train_classifiers
 .venv\Scripts\python.exe -m scripts.build_index
-.venv\Scripts\python.exe app.py
 ```
-Open `http://127.0.0.1:7860` in your browser.
 
-- **Verified Bilingual Mode (Default):** Fast (`~0.14s/query` CPU), answers in genuine English or Nigerian Pidgin with inline `[PASSAGE_ID]` citations, grounded `next_steps` checklists, scoped amendment handling, and explicit unknown-clause flags.
-- **Experimental LLM Mode (`CAMPUSDESK_RESPONSE_MODE=llm` or Gradio Diagnostic Accordion):** Uses `Qwen/Qwen2.5-1.5B-Instruct` (CPU) or `Qwen/Qwen2.5-3B-Instruct` (CUDA GPU) guided by pre-verified policy constraints and citation validation.
-- **Offline Cache Default:** Models load from local Hugging Face cache (`local_files_only=True`). Set `CAMPUSDESK_ALLOW_MODEL_DOWNLOADS=1` once when preparing a fresh machine.
+### Runtime Configuration
 
-### 3. Deployment (Hugging Face Spaces / Docker / Cloud)
-- **Hugging Face Spaces:** Push this repository (with Git LFS enabled for `model.safetensors`, indexes, PDFs, and WAV fixtures) to a Gradio Space (`sdk: gradio`, `app_file: app.py` are configured above). Spaces sets `SPACE_ID`, which automatically binds `0.0.0.0` and enables model downloads for `intfloat/multilingual-e5-small` and `openai/whisper-small`.
-- **Docker / Render / Cloud Hosts:** Start with `python app.py` and set `CAMPUSDESK_ALLOW_MODEL_DOWNLOADS=1`; `PORT` and `0.0.0.0` host binding are detected automatically.
-- **Hardware Footprint:** Default `verified` mode runs comfortably on CPU (~2.5 GB RAM); optional `llm` mode (`Qwen/Qwen2.5-1.5B-Instruct` or `3B`) recommends GPU acceleration.
+| Environment Variable | Default | Options |
+|---|---|---|
+| `CAMPUSDESK_CLASSIFIER` | `encoder` | `encoder` (`Davlan/afro-xlmr-small`), `baseline` (TF-IDF) |
+| `CAMPUSDESK_RESPONSE_MODE` | `verified` | `verified` (deterministic bilingual synthesis), `llm` (`Qwen2.5`) |
+| `CAMPUSDESK_GEN_MODEL` | Auto (`1.5B` CPU / `3B` CUDA) | Hugging Face causal LM ID (used only when mode is `llm`) |
+| `CAMPUSDESK_ALLOW_MODEL_DOWNLOADS` | `0` locally / `1` on `SPACE_ID` | `0`, `1` |
 
-### 4. Single Google Colab Workflow
-Upload or open [`notebooks/CampusDesk_AI_Colab.ipynb`](notebooks/CampusDesk_AI_Colab.ipynb) directly in **Google Colab**:
-- Auto-clones `https://github.com/EstarCode/campusdesk-ai.git` (with Git LFS checkpoint/index support) when run on Colab
-- Runs dataset verification, classifier comparison (`RETRAIN_MODELS=True` optional), worked acceptance & edge-case tests, voice privacy check, metric recomputation, and optionally launches a shareable Gradio UI (`LAUNCH_DEMO=True`)
+### Colab & Deployment
 
-### 5. Loading the Saved Fine-Tuned Classifier Programmatically
-```python
-from src.classification.classifier import EncoderIntentClassifier
-
-clf = EncoderIntentClassifier()  # loads checkpoint and label_map.json from artifacts/fine_tuned/
-pred = clf.predict("I fit still apply on 12 June 2026? Which papers I need carry?")
-print(pred.label, pred.confidence, pred.probabilities)
-```
+- **Google Colab:** Open [`notebooks/CampusDesk_AI_Colab.ipynb`](notebooks/CampusDesk_AI_Colab.ipynb) to run corpus verification, model comparison, evaluation checks, and an optional shareable Gradio instance.
+- **Hugging Face Spaces / Containers:** Configured via YAML (`sdk: gradio`, `app_file: app.py`). Setting `SPACE_ID` or `PORT` automatically binds `0.0.0.0` and enables Hub cache downloads in `src/config.py`.
 
 ---
 
-## Evaluation & Tests
+## Evaluation
 
-### Intent Classification Results (`artifacts/classifier_comparison.json`)
-Dataset: 136 requests across 64 families (`88 train / 24 val / 24 test`, `0` family overlap, balanced `6` test examples per intent).
+### Intent Classification (`artifacts/classifier_comparison.json`)
 
-| Model | Settings | Val Macro-F1 | Test Macro-F1 | Latency / Query | Confused Test Cases |
+136 synthetic bilingual requests across 64 request families (`88` train / `24` validation / `24` test; `0` family overlap; 6 test samples per class).
+
+| Model | Configuration | Val Macro-F1 | Test Macro-F1 (n=24) | Latency / Query | Test Errors |
 |---|---|---:|---:|---:|---:|
-| **TF-IDF + LogisticRegression (Baseline)** | `char_wb`, `C=2.0` | `0.8325` | `0.9143` | `0.096 ms` | 2 (`REQ-031`, `REQ-032`) |
-| **Fine-Tuned `Davlan/afro-xlmr-small`** | `lr=5e-5`, `8 epochs`, `seed=42` | `1.0000` | `1.0000` | `55.436 ms` | 0 |
+| `TF-IDF + LogisticRegression` | `char_wb`, `C=2.0` | `0.8325` | `0.9143` | `0.096 ms` | 2 (`REQ-031`, `REQ-032`) |
+| `Davlan/afro-xlmr-small` | `lr=5e-5`, 8 epochs, seed `42` | `1.0000` | `1.0000` | `55.436 ms` | 0 |
 
-**Deployed Classifier Choice:** Fine-tuned `Davlan/afro-xlmr-small` (`Test Macro-F1 = 1.0000`), because `~55 ms` per query is negligible inside a multi-stage RAG assistant while eliminating cross-lingual confusion on temporal/document boundaries.
+### Held-Out End-to-End Suite (24 Bilingual Prompts)
 
-### End-to-End Bilingual Evaluation (24 Held-Out Prompts)
-| Run (Artifact Path) | Evidence Recall@3 | Valid Citations | Supported Answers | Handling Unknowns | Cross-Language Parity |
-|---|---:|---:|---:|---:|---:|
-| **Initial LLM Baseline (`Qwen2.5-0.5B`)** (`evaluation/actual_outputs/e2e_results.jsonl`) | `1.0000` (20/20) | `7/24` (`29.2%`) | `4/20` (`20.0%`) | `1/8` (`12.5%`) | `1/12` (`8.3%`) |
-| **Post-Fix LLM Retest (`Qwen2.5-1.5B`)** (`evaluation/retest_outputs/retest_results.jsonl`) | `1.0000` (20/20) | `20/24` (`83.3%`) | `8/20` (`40.0%`) | `1/8` (`12.5%`) | `3/12` (`25.0%`) |
-| **Verified Bilingual Default** (`evaluation/verified_outputs/verified_results.jsonl`) | `1.0000` (20/20) | `20/20` answerable (`0/4` on unanswerable abstentions) | `20/20` (`100.0%`) | `8/8` (`100.0%`) | `12/12` (`100.0%`) |
+Evaluated across 12 prompt pairs (5 direct, 3 cross-document/amendment, 2 partly answerable, 2 unanswerable) in English and Nigerian Pidgin.
 
-### Verification Commands
+| Run (`evaluation/`) | Recall@3 | Valid Citations | Supported Answers | Handling Unknowns | Cross-Lang Parity | Mean Latency |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline LLM (`actual_outputs/e2e_results.jsonl`, `Qwen2.5-0.5B`) | `1.0000` (20/20) | `7/24` (`29.2%`) | `4/20` (`20.0%`) | `1/8` (`12.5%`) | `1/12` (`8.3%`) | `45.25s` |
+| Retest LLM (`retest_outputs/retest_results.jsonl`, `Qwen2.5-1.5B`) | `1.0000` (20/20) | `20/24` (`83.3%`) | `8/20` (`40.0%`) | `1/8` (`12.5%`) | `3/12` (`25.0%`) | `203.79s` |
+| Verified Default (`verified_outputs/verified_results.jsonl`) | `1.0000` (20/20) | `20/20` answerable (`0/4` abstained) | `20/20` (`100.0%`) | `8/8` (`100.0%`) | `12/12` (`100.0%`) | `0.14s` |
+
+> **Scope Note:** All metrics above are measured on the synthetic ZIT held-out suite (`evaluation/gold_answers.json`). Default `verified` mode relies on rule-scoped synthesis and constraint checks rather than open-ended generation, which avoids CPU timeouts and unknown fabrication at the cost of fixed phrasing templates. Diagnostic notes on earlier LLM and Whisper ASR errors are recorded in [`evaluation/failure_traces.md`](evaluation/failure_traces.md).
+
+---
+
+## Verification
+
 ```powershell
 .venv\Scripts\pytest.exe -v
 .venv\Scripts\python.exe -m scripts.verify_dataset
@@ -184,7 +134,8 @@ Dataset: 136 requests across 64 families (`88 train / 24 val / 24 test`, `0` fam
 
 ---
 
-## Privacy & Safe-Testing Policy
-- **Voice Audio Privacy (`delete_after=True`):** Spoken audio is transcribed locally via `openai/whisper-small` (`local_files_only=True` by default) into an editable verification box and deleted immediately afterward (`Path.unlink()`).
-- **Zero Disk Persistence:** Live student queries and transcripts stay strictly in memory during an active session.
-- **Zero Real PII:** All PDF/CSV notices and Nigerian-accented synthetic WAV fixtures (`evaluation/voice_records/`) use fictional Zaria Institute of Technology (ZIT) data.
+## Privacy & Synthetic Data
+
+- **Ephemeral Voice Input:** `src/speech/transcription.py` transcribes locally with Whisper (`delete_after=True`) and removes the temporary audio file via `Path.unlink()` in `finally`.
+- **In-Memory Session Only:** Live user prompts and transcripts are not written to disk.
+- **Synthetic Corpus:** All documents (`data/raw/`), intent samples (`data/intent_dataset.csv`), and audio fixtures (`evaluation/voice_records/`) use fictional ZIT bursary rules with no real student data.
