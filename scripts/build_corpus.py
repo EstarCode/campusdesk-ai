@@ -253,67 +253,100 @@ def render_notice_pdf(notice: Dict, out_path: Path) -> None:
     doc = pymupdf.open()
     page = doc.new_page(width=595, height=842)
 
-    page.draw_rect(pymupdf.Rect(40, 36, 555, 108), color=(0.10, 0.30, 0.25), fill=(0.93, 0.96, 0.95))
+    page.draw_rect(pymupdf.Rect(0, 0, 595, 6), color=None, fill=(0.08, 0.32, 0.25))
+    page.draw_rect(pymupdf.Rect(42, 34, 553, 108), color=(0.78, 0.85, 0.82), fill=(0.95, 0.98, 0.97), width=0.8)
+    page.draw_rect(pymupdf.Rect(42, 34, 46, 108), color=None, fill=(0.08, 0.32, 0.25))
+
     page.insert_text(
-        (52, 58),
+        (56, 55),
         "ZARIA INSTITUTE OF TECHNOLOGY (ZIT) - STUDENT BURSARY & WELFARE OFFICE",
-        fontsize=10.5,
-        fontname="helv",
-        color=(0.08, 0.25, 0.20),
-    )
-    page.insert_text(
-        (52, 78),
-        f"Notice ID: {notice['document_id']}   |   Issue Date: {notice['date']}   |   Version: {notice['version']}",
-        fontsize=9.5,
-        fontname="helv",
-        color=(0.20, 0.20, 0.20),
-    )
-    page.insert_text(
-        (52, 96),
-        f"Permission: {PERMISSION_NOTE}",
-        fontsize=8,
-        fontname="helv",
-        color=(0.35, 0.35, 0.35),
-    )
-
-    page.insert_textbox(
-        pymupdf.Rect(40, 124, 555, 175),
-        notice["title"],
-        fontsize=14,
+        fontsize=10,
         fontname="hebo",
-        color=(0.05, 0.15, 0.12),
+        color=(0.06, 0.24, 0.19),
     )
-
-    y = 182
-    if notice["amends_doc_id"]:
-        page.draw_rect(pymupdf.Rect(40, y, 555, y + 36), color=(0.75, 0.45, 0.10), fill=(0.99, 0.96, 0.90))
-        page.insert_textbox(
-            pymupdf.Rect(48, y + 6, 547, y + 32),
-            f"AMENDMENT NOTICE - Modifies {notice['amends_doc_id']}: {notice['amends_scope']}",
-            fontsize=9,
-            fontname="helv",
-            color=(0.55, 0.28, 0.02),
-        )
-        y += 50
-
-    for sec_num, body in notice["sections"]:
-        sec_text = f"[Section {sec_num}]\n{body}"
-        page.insert_textbox(
-            pymupdf.Rect(40, y, 555, y + 180),
-            sec_text,
-            fontsize=10.5,
-            fontname="helv",
-            lineheight=1.4,
-            color=(0.10, 0.10, 0.10),
-        )
-        y += 145
-
     page.insert_text(
-        (40, y + 20),
-        "Issued by: Office of the Student Bursar, Zaria Institute of Technology (Fictional Capstone Corpus)",
+        (56, 75),
+        f"Notice ID: {notice['document_id']}   |   Issue Date: {notice['date']}   |   Version: {notice['version']}",
         fontsize=9,
         fontname="helv",
-        color=(0.35, 0.35, 0.35),
+        color=(0.22, 0.27, 0.29),
+    )
+    page.insert_text(
+        (56, 94),
+        f"Permission: {PERMISSION_NOTE}",
+        fontsize=7.8,
+        fontname="helv",
+        color=(0.38, 0.43, 0.46),
+    )
+
+    rc_title = page.insert_textbox(
+        pymupdf.Rect(42, 124, 553, 174),
+        notice["title"],
+        fontsize=14.5,
+        fontname="hebo",
+        lineheight=1.25,
+        color=(0.06, 0.11, 0.15),
+    )
+    assert rc_title >= 0, f"Title overflow in {notice['document_id']}"
+
+    page.draw_line(pymupdf.Point(42, 178), pymupdf.Point(553, 178), color=(0.82, 0.86, 0.88), width=0.7)
+
+    y = 192
+    if notice["amends_doc_id"]:
+        amend_box_h = 56
+        page.draw_rect(
+            pymupdf.Rect(42, y, 553, y + amend_box_h),
+            color=(0.82, 0.56, 0.18),
+            fill=(1.0, 0.97, 0.91),
+            width=0.9,
+        )
+        page.draw_rect(pymupdf.Rect(42, y, 46, y + amend_box_h), color=None, fill=(0.80, 0.46, 0.06))
+        amend_text = f"AMENDMENT NOTICE - Modifies {notice['amends_doc_id']}: {notice['amends_scope']}"
+        rc_amend = page.insert_textbox(
+            pymupdf.Rect(54, y + 10, 543, y + amend_box_h - 6),
+            amend_text,
+            fontsize=9.5,
+            fontname="hebo",
+            lineheight=1.35,
+            color=(0.48, 0.25, 0.02),
+        )
+        assert rc_amend >= 0, f"Amendment banner overflow in {notice['document_id']}: {rc_amend}"
+        y += amend_box_h + 18
+
+    for sec_num, body in notice["sections"]:
+        card_h = 128
+        page.draw_rect(
+            pymupdf.Rect(42, y, 553, y + card_h),
+            color=(0.88, 0.91, 0.93),
+            fill=(0.99, 0.995, 1.0),
+            width=0.6,
+        )
+        rc_hdr = page.insert_textbox(
+            pymupdf.Rect(54, y + 10, 541, y + 28),
+            f"[Section {sec_num}]",
+            fontsize=9.5,
+            fontname="hebo",
+            color=(0.08, 0.32, 0.25),
+        )
+        assert rc_hdr >= 0, f"Section header overflow in {notice['document_id']}-{sec_num}"
+        rc_body = page.insert_textbox(
+            pymupdf.Rect(54, y + 29, 541, y + card_h - 10),
+            body,
+            fontsize=10,
+            fontname="helv",
+            lineheight=1.42,
+            color=(0.12, 0.15, 0.18),
+        )
+        assert rc_body >= 0, f"Section body overflow in {notice['document_id']}-{sec_num}: {rc_body}"
+        y += card_h + 16
+
+    page.draw_line(pymupdf.Point(42, 772), pymupdf.Point(553, 772), color=(0.84, 0.87, 0.89), width=0.6)
+    page.insert_text(
+        (42, 790),
+        "Issued by: Office of the Student Bursar, Zaria Institute of Technology (Fictional Capstone Corpus)",
+        fontsize=8.5,
+        fontname="helv",
+        color=(0.40, 0.45, 0.49),
     )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
