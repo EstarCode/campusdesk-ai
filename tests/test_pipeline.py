@@ -66,6 +66,36 @@ def test_deployment_server_binding_and_hf_space_downloads(monkeypatch):
     importlib.reload(cfg_mod)
 
 
+def test_chat_ui_submit_example_and_clear():
+    from app import build_demo, handle_chat_submit, handle_clear, handle_example_select
+
+    assert type(build_demo()).__name__ == "Blocks"
+    hist, comp, notice = handle_chat_submit(
+        {"text": "I fit still apply on 12 June 2026? Which paper I need carry?", "files": []},
+        [],
+        "Nigerian Pidgin",
+        "encoder",
+        "verified",
+    )
+    assert len(hist) == 3
+    assert hist[0]["role"] == "user"
+    assert hist[1]["metadata"]["status"] == "done"
+    assert "10 June 2026" in hist[2]["content"]
+    assert comp == {"text": "", "files": []}
+    assert notice["visible"] is False
+
+    class _FakeEvt:
+        value = {"text": "How much is the online bursary application processing fee?"}
+
+    hist_ex, notice_ex = handle_example_select(hist, "English", "encoder", "verified", _FakeEvt())
+    assert len(hist_ex) == 6
+    assert "N09-R01" in hist_ex[4]["metadata"]["title"]
+    assert notice_ex["visible"] is False
+
+    clr_hist, clr_comp, clr_notice = handle_clear()
+    assert clr_hist == [] and clr_comp == {"text": "", "files": []} and clr_notice["visible"] is False
+
+
 def test_heldout_pair_distribution():
     pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
     assert len(pairs) == 12

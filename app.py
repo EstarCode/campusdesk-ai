@@ -1,6 +1,6 @@
 import logging
 import os
-from typing import Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import gradio as gr
 
@@ -15,48 +15,82 @@ PRIVACY_NOTICE = "Local Whisper ASR · Ephemeral temp audio · In-memory only ·
 APP_THEME = gr.themes.Base(
     primary_hue="emerald",
     neutral_hue="slate",
-    radius_size="md",
+    radius_size="lg",
 )
 
 APP_CSS = """
 .gradio-container {
-    max-width: 1180px !important;
+    max-width: 960px !important;
     margin: 0 auto !important;
-    padding-top: 1.25rem !important;
+    padding: 0.9rem 1rem !important;
 }
-.cd-header {
+.cd-topbar {
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0.45rem 0.2rem 0.6rem 0.2rem !important;
+    border-bottom: 1px solid var(--border-color-primary);
+    margin-bottom: 0.5rem !important;
+}
+.cd-brand {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.9rem 1.2rem;
-    border: 1px solid var(--border-color-primary);
-    border-radius: 12px;
-    background: var(--background-fill-secondary);
-    margin-bottom: 0.75rem;
+    gap: 0.6rem;
 }
-.cd-title {
-    font-size: 1.3rem;
+.cd-brand-title {
+    font-size: 1.15rem;
     font-weight: 700;
     letter-spacing: -0.02em;
-    margin: 0;
 }
-.cd-badge {
-    font-size: 0.78rem;
+.cd-brand-tag {
+    font-size: 0.74rem;
     font-weight: 600;
-    padding: 0.28rem 0.7rem;
+    padding: 0.18rem 0.55rem;
     border-radius: 999px;
     border: 1px solid var(--border-color-primary);
-    background: var(--background-fill-primary);
-    white-space: nowrap;
+    background: var(--background-fill-secondary);
+    opacity: 0.85;
+}
+.cd-lang-pill .wrap {
+    gap: 0.35rem !important;
+}
+.cd-asr-status {
+    font-size: 0.8rem !important;
+    opacity: 0.82;
+    padding: 0.15rem 0.35rem !important;
 }
 .cd-footer {
     text-align: center;
-    font-size: 0.78rem;
-    opacity: 0.72;
-    margin-top: 0.65rem;
+    font-size: 0.75rem;
+    opacity: 0.65;
+    margin-top: 0.45rem;
 }
 """
+
+CHAT_PLACEHOLDER = (
+    "<div style='text-align:center; padding: 1.5rem 1rem;'>"
+    "<h2 style='margin:0 0 0.35rem 0; font-weight:700;'>CampusDesk AI</h2>"
+    "<p style='margin:0; opacity:0.75;'>ZIT Bursary Assistant · Ask by text or microphone in English or Nigerian Pidgin</p>"
+    "</div>"
+)
+
+CHAT_EXAMPLES = [
+    {
+        "display_text": "Deadline & required papers (Pidgin)",
+        "text": "I fit still apply on 12 June 2026? Which paper I need carry?",
+    },
+    {
+        "display_text": "300-level Engineering CGPA eligibility",
+        "text": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no outside scholarship. Am I eligible?",
+    },
+    {
+        "display_text": "Lost ID fee & documents (Pidgin)",
+        "text": "If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement, and which other compulsory papers I need?",
+    },
+    {
+        "display_text": "Off-campus hostel refund check",
+        "text": "Does the bursary office refund hostel accommodation fees for students living off-campus during industrial training?",
+    },
+]
 
 
 def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
@@ -66,7 +100,7 @@ def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
 
 
 def _format_answer_markdown(resp) -> str:
-    lines = [f"**{resp.reply_language}**\n", resp.grounded.answer]
+    lines = [resp.grounded.answer]
     if resp.grounded.next_steps:
         lines.append("\n**Next Steps**")
         lines.extend(f"- [ ] {step}" for step in resp.grounded.next_steps)
@@ -82,168 +116,228 @@ def _format_answer_markdown(resp) -> str:
 
 
 def _format_trace_markdown(resp) -> str:
-    trace_lines = [
-        "| Metric | Value |",
-        "|---|---|",
-        f"| Intent | `{resp.intent.label}` ({resp.intent.confidence:.1%}, {resp.intent.latency_ms:.0f} ms) |",
-        f"| Classifier | `{resp.intent.model_used}` |",
-        f"| Language Hint | `{resp.query_plan.detected_language_hint}` (multi-part: `{resp.query_plan.is_multipart}`) |",
-        f"| Latency | `{resp.total_latency_ms:.0f} ms` total (`{resp.grounded.latency_ms:.0f} ms` generation) |",
-        f"| Sub-queries | `{'` · `'.join(resp.query_plan.subqueries)}` |",
+    lines = [
+        f"**Intent:** `{resp.intent.label}` ({resp.intent.confidence:.1%}) · "
+        f"**Classifier:** `{resp.intent.model_used}` · "
+        f"**Sub-queries:** `{'` · `'.join(resp.query_plan.subqueries)}`",
         "",
-        "**Retrieved Passages**",
     ]
-    for rp in resp.top_passages:
-        trace_lines.append(
-            f"{rp.rank}. `{rp.passage.passage_id}` ({rp.passage.doc_id}, {rp.passage.date}) — "
-            f"`{rp.score:.3f}` (dense `{rp.dense_score:.3f}` · bm25 `{rp.lexical_score:.3f}` · intent `+{rp.intent_bonus:.3f}`)"
-        )
-    if resp.amendment_notes:
-        trace_lines.append("\n**Amendments**")
-        trace_lines.extend(f"- {note}" for note in resp.amendment_notes)
-    return "\n".join(trace_lines)
-
-
-def _format_passage_cards(resp) -> Tuple[str, str, str]:
-    cards = []
     for rp in resp.top_passages:
         p = rp.passage
         badge = "Cited" if p.passage_id in resp.grounded.cited_passage_ids else "Retrieved"
-        amend_line = f" · amends `{p.amends_doc_id}`" if p.amends_doc_id else ""
-        cards.append(
-            f"#### [{p.passage_id}] {p.title} · `{badge}`\n"
-            f"`{p.format.upper()}` · `{p.date}` · `v{p.version}` · `{p.section_or_row}`{amend_line}\n\n"
-            f"> {p.text}"
+        amend_note = f" · amends `{p.amends_doc_id}`" if p.amends_doc_id else ""
+        lines.append(
+            f"**{rp.rank}. [{p.passage_id}] {p.title}** · `{badge}` · score `{rp.score:.3f}`"
+            f" (`{p.format.upper()}`, `{p.date}`, `v{p.version}`, `{p.section_or_row}`{amend_note})\n"
+            f"> {p.text}\n"
         )
-    while len(cards) < 3:
-        cards.append("")
-    return cards[0], cards[1], cards[2]
+    if resp.amendment_notes:
+        lines.append("**Amendments Applied**")
+        lines.extend(f"- {note}" for note in resp.amendment_notes)
+    return "\n".join(lines)
 
 
-def handle_ask(
-    question_text: str,
+def _extract_audio_path(file_item: Any) -> Optional[str]:
+    if isinstance(file_item, dict):
+        return file_item.get("path")
+    if isinstance(file_item, str):
+        return file_item
+    return getattr(file_item, "path", None)
+
+
+def handle_composer_audio(payload: Optional[Dict[str, Any]]):
+    if not payload or not payload.get("files"):
+        return gr.skip(), gr.skip()
+    audio_path = _extract_audio_path(payload["files"][0])
+    if not audio_path:
+        return gr.skip(), gr.skip()
+    transcript, status_msg = handle_transcribe(audio_path)
+    existing_text = (payload.get("text") or "").strip()
+    merged = f"{existing_text} {transcript}".strip() if existing_text and transcript else (transcript or existing_text)
+    return (
+        gr.update(value={"text": merged, "files": []}),
+        gr.update(value=f"*{status_msg}*", visible=bool(status_msg)),
+    )
+
+
+def _append_turn(
+    history: Optional[List[Dict[str, Any]]],
+    query: str,
     reply_language: str,
     classifier_choice: str,
-    response_mode: str = DEFAULT_RESPONSE_MODE,
-) -> Tuple[str, str, str, str, str]:
-    if not question_text or not question_text.strip():
-        return "Enter a question or transcribe a voice note to continue.", "", "", "", ""
-
+    response_mode: str,
+) -> List[Dict[str, Any]]:
+    messages = list(history or [])
+    messages.append({"role": "user", "content": query})
     try:
         resp = answer_question(
-            query=question_text,
+            query=query,
             reply_language=reply_language,
             classifier_choice=classifier_choice,
             response_mode=response_mode,
         )
+        cited_label = ", ".join(resp.grounded.cited_passage_ids) if resp.grounded.cited_passage_ids else "No direct match"
+        messages.append(
+            {
+                "role": "assistant",
+                "content": _format_trace_markdown(resp),
+                "metadata": {
+                    "title": f"Sources · {cited_label}",
+                    "log": f"{resp.intent.label} · {resp.intent.confidence:.0%}",
+                    "duration": round(resp.total_latency_ms / 1000.0, 2),
+                    "status": "done",
+                },
+            }
+        )
+        messages.append({"role": "assistant", "content": _format_answer_markdown(resp)})
     except Exception:
-        logger.exception("Failed to process CampusDesk query")
+        logger.exception("Failed to process CampusDesk chat turn")
+        messages.append(
+            {
+                "role": "assistant",
+                "content": "Service temporarily unavailable. Check server logs and retry.",
+            }
+        )
+    return messages
+
+
+def handle_chat_submit(
+    payload: Optional[Union[Dict[str, Any], str]],
+    history: Optional[List[Dict[str, Any]]],
+    reply_language: str,
+    classifier_choice: str,
+    response_mode: str = DEFAULT_RESPONSE_MODE,
+):
+    if isinstance(payload, dict):
+        text_part = (payload.get("text") or "").strip()
+        files = payload.get("files") or []
+        if files:
+            audio_path = _extract_audio_path(files[0])
+            if audio_path:
+                transcript, status_msg = handle_transcribe(audio_path)
+                if not transcript:
+                    return (
+                        list(history or []),
+                        {"text": text_part, "files": []},
+                        gr.update(value=f"*{status_msg}*", visible=True),
+                    )
+                text_part = f"{text_part} {transcript}".strip() if text_part else transcript
+    else:
+        text_part = (payload or "").strip()
+
+    if not text_part:
         return (
-            "Service temporarily unavailable. Check server logs and retry.",
-            "",
-            "",
-            "",
-            "",
+            list(history or []),
+            {"text": "", "files": []},
+            gr.update(value="*Enter a question or record a voice note first.*", visible=True),
         )
 
-    p1, p2, p3 = _format_passage_cards(resp)
-    return _format_answer_markdown(resp), _format_trace_markdown(resp), p1, p2, p3
+    updated = _append_turn(history, text_part, reply_language, classifier_choice, response_mode)
+    return updated, {"text": "", "files": []}, gr.update(value="", visible=False)
+
+
+def handle_example_select(
+    history: Optional[List[Dict[str, Any]]],
+    reply_language: str,
+    classifier_choice: str,
+    response_mode: str,
+    evt: gr.SelectData,
+):
+    query = evt.value.get("text", "") if isinstance(evt.value, dict) else str(evt.value or "")
+    if not query.strip():
+        return list(history or []), gr.update(value="", visible=False)
+    updated = _append_turn(history, query.strip(), reply_language, classifier_choice, response_mode)
+    return updated, gr.update(value="", visible=False)
+
+
+def handle_clear():
+    return [], {"text": "", "files": []}, gr.update(value="", visible=False)
 
 
 def build_demo() -> gr.Blocks:
     with gr.Blocks(title="CampusDesk AI") as demo:
-        gr.HTML(
-            "<div class='cd-header'>"
-            "<div class='cd-title'>CampusDesk AI</div>"
-            "<div class='cd-badge'>ZIT Bursary · English &amp; Nigerian Pidgin</div>"
-            "</div>"
+        with gr.Sidebar(open=False, width=280):
+            gr.Markdown("### Settings")
+            clf_choice = gr.Radio(
+                choices=["encoder", "baseline"],
+                value=DEFAULT_DEPLOYED_CLASSIFIER,
+                label="Intent Classifier",
+            )
+            mode_choice = gr.Radio(
+                choices=["verified", "llm"],
+                value=DEFAULT_RESPONSE_MODE,
+                label="Response Mode",
+            )
+            gr.Markdown(
+                "---\n**CampusDesk AI**\n\n"
+                "9 ZIT bursary notices (PDF + CSV) · Bilingual English & Nigerian Pidgin."
+            )
+
+        with gr.Row(elem_classes=["cd-topbar"]):
+            gr.HTML(
+                "<div class='cd-brand'>"
+                "<span class='cd-brand-title'>CampusDesk AI</span>"
+                "<span class='cd-brand-tag'>ZIT Bursary</span>"
+                "</div>"
+            )
+            with gr.Row(elem_classes=["cd-lang-pill"]):
+                reply_lang = gr.Radio(
+                    choices=LANGUAGE_CHOICES,
+                    value="Nigerian Pidgin",
+                    show_label=False,
+                    scale=3,
+                )
+                clear_btn = gr.Button("New chat", variant="secondary", size="sm", scale=1)
+
+        chatbot = gr.Chatbot(
+            value=[],
+            placeholder=CHAT_PLACEHOLDER,
+            examples=CHAT_EXAMPLES,
+            height="63vh",
+            min_height=420,
+            layout="bubble",
+            group_consecutive_messages=True,
+            buttons=["copy"],
+            show_label=False,
         )
 
-        with gr.Row(equal_height=False):
-            with gr.Column(scale=5):
-                question_box = gr.Textbox(
-                    label="Question",
-                    placeholder="Ask about deadlines, eligibility, documents, or fees...",
-                    lines=3,
-                )
-                with gr.Row():
-                    reply_lang = gr.Radio(
-                        choices=LANGUAGE_CHOICES,
-                        value="Nigerian Pidgin",
-                        label="Language",
-                        scale=3,
-                    )
-                    submit_btn = gr.Button("Ask", variant="primary", scale=1)
-
-                with gr.Accordion("Voice Input", open=False):
-                    audio_in = gr.Audio(
-                        sources=["microphone", "upload"],
-                        type="filepath",
-                        format="wav",
-                        label="Audio",
-                    )
-                    transcribe_btn = gr.Button("Transcribe", variant="secondary")
-                    asr_status = gr.Textbox(
-                        show_label=False,
-                        interactive=False,
-                        placeholder="Transcript status",
-                    )
-
-                with gr.Accordion("Settings", open=False):
-                    clf_choice = gr.Radio(
-                        choices=["encoder", "baseline"],
-                        value=DEFAULT_DEPLOYED_CLASSIFIER,
-                        label="Classifier",
-                    )
-                    mode_choice = gr.Radio(
-                        choices=["verified", "llm"],
-                        value=DEFAULT_RESPONSE_MODE,
-                        label="Mode",
-                    )
-
-                gr.Examples(
-                    examples=[
-                        ["I fit still apply on 12 June 2026? Which paper I need carry?", "Nigerian Pidgin"],
-                        ["I am a full-time 300-level Engineering student with a 2.35 CGPA and no outside scholarship. Am I eligible?", "English"],
-                        ["If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement, and which other compulsory papers I need?", "Nigerian Pidgin"],
-                        ["What is the final application closing date, and how can a student submit a late appeal if they missed it?", "English"],
-                        ["Bursary office dey refund hostel accommodation money for students wey dey stay off-campus during IT?", "Nigerian Pidgin"],
-                    ],
-                    inputs=[question_box, reply_lang],
-                    label="Examples",
-                )
-
-            with gr.Column(scale=7):
-                with gr.Tabs():
-                    with gr.Tab("Answer"):
-                        answer_out = gr.Markdown(
-                            value="*Ask a question or pick an example to view grounded guidance.*",
-                            label="Answer",
-                        )
-                    with gr.Tab("Sources"):
-                        p1_out = gr.Markdown(label="Source 1")
-                        p2_out = gr.Markdown(label="Source 2")
-                        p3_out = gr.Markdown(label="Source 3")
-                    with gr.Tab("Trace"):
-                        trace_out = gr.Markdown(label="Trace")
+        composer = gr.MultimodalTextbox(
+            sources=["microphone", "upload"],
+            file_types=["audio"],
+            file_count="single",
+            lines=1,
+            max_lines=6,
+            placeholder="Message CampusDesk AI or record a voice note...",
+            show_label=False,
+            submit_btn=True,
+        )
+        asr_notice = gr.Markdown(value="", visible=False, elem_classes=["cd-asr-status"])
 
         gr.HTML(f"<div class='cd-footer'>{PRIVACY_NOTICE}</div>")
 
-        transcribe_btn.click(
-            fn=handle_transcribe,
-            inputs=[audio_in],
-            outputs=[question_box, asr_status],
-            api_name="handle_transcribe",
-        ).then(
-            fn=lambda: None,
-            inputs=None,
-            outputs=[audio_in],
+        composer.change(
+            fn=handle_composer_audio,
+            inputs=[composer],
+            outputs=[composer, asr_notice],
+            api_name=False,
         )
-        submit_btn.click(
-            fn=handle_ask,
-            inputs=[question_box, reply_lang, clf_choice, mode_choice],
-            outputs=[answer_out, trace_out, p1_out, p2_out, p3_out],
-            api_name="handle_ask",
+        composer.submit(
+            fn=handle_chat_submit,
+            inputs=[composer, chatbot, reply_lang, clf_choice, mode_choice],
+            outputs=[chatbot, composer, asr_notice],
+            api_name="handle_chat_submit",
+        )
+        chatbot.example_select(
+            fn=handle_example_select,
+            inputs=[chatbot, reply_lang, clf_choice, mode_choice],
+            outputs=[chatbot, asr_notice],
+            api_name=False,
+        )
+        clear_btn.click(
+            fn=handle_clear,
+            inputs=None,
+            outputs=[chatbot, composer, asr_notice],
+            api_name=False,
         )
     return demo
 
