@@ -19,12 +19,7 @@ def filter_superseded_passages(
     top_passages: Sequence[RetrievedPassage],
     query: str = "",
 ) -> List[RetrievedPassage]:
-    """Hide a base passage only when a retrieved amendment completely replaces the queried rule.
-
-    Partial/conditional amendments (e.g., N04 lowering STEM CGPA while keeping non-STEM 2.50
-    and the NGN 200,000 cap in N03-P02) and unamended clauses (N01-P02 documents, or N01-P01's
-    1 June opening date when specifically asked about opening dates) stay visible.
-    """
+    """Hide a base passage only when a retrieved amendment completely replaces the queried rule."""
     amendments = [rp.passage for rp in top_passages if rp.passage.amends_doc_id]
     if not amendments:
         return list(top_passages)

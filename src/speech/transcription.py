@@ -1,5 +1,6 @@
 """Whisper ASR wrapper with editable transcript flow, text fallback, and ephemeral cleanup."""
 
+import logging
 from math import gcd
 from pathlib import Path
 from typing import Optional, Tuple
@@ -11,6 +12,8 @@ from scipy.signal import resample_poly
 from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
 
 from src.config import ALLOW_MODEL_DOWNLOADS, ASR_FALLBACK_MODEL_ID, ASR_MODEL_ID
+
+logger = logging.getLogger(__name__)
 
 
 class SpeechTranscriber:
@@ -28,6 +31,7 @@ class SpeechTranscriber:
                 model_id, dtype=self.dtype, local_files_only=local_only
             ).to(self.device)
         except Exception:
+            logger.warning("Falling back from %s to %s for Whisper ASR.", model_id, ASR_FALLBACK_MODEL_ID)
             self.model_id = ASR_FALLBACK_MODEL_ID
             self.processor = AutoProcessor.from_pretrained(
                 self.model_id, local_files_only=local_only
@@ -106,6 +110,7 @@ class SpeechTranscriber:
                 False,
             )
         except Exception as exc:
+            logger.exception("Whisper transcription failed for %s", path_obj)
             return (
                 "",
                 f"Transcription failed ({type(exc).__name__}). Please type or edit your question in the text box below.",

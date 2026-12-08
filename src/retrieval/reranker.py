@@ -15,11 +15,7 @@ def rerank_passages(
     intent_bonus_weight: float = 0.08,
     top_k: int = 3,
 ) -> List[RetrievedPassage]:
-    """
-    Fuse full-query and sub-query relevance with a soft intent prior.
-    Uses soft boosting rather than hard filtering so multi-part questions
-    can retrieve evidence across all notices.
-    """
+    """Fuse full-query and sub-query relevance scores with a soft intent prior."""
     if not passages or not dense_scores_per_subquery or not bm25_scores_per_subquery:
         return []
 
