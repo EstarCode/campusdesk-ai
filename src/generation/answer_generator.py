@@ -106,6 +106,16 @@ _SYNONYMS = {
     "mama": "parent",
     "mother": "parent",
     "guardian": "parent",
+    "brother": "parent",
+    "sister": "parent",
+    "uncle": "parent",
+    "aunt": "parent",
+    "friend": "parent",
+    "guy": "parent",
+    "cousin": "parent",
+    "relative": "parent",
+    "third": "parent",
+    "party": "parent",
     "lost": "replace",
     "loss": "replace",
     "missing": "replace",
@@ -150,7 +160,11 @@ _SYNONYMS = {
     "deferring": "defer",
 }
 
-_DATE_WORD_STOP = {"january", "february", "march", "april", "may", "june", "july"}
+_DATE_WORD_STOP = {
+    "jan", "january", "feb", "february", "mar", "march", "apr", "april",
+    "may", "jun", "june", "jul", "july", "aug", "august",
+    "sep", "sept", "september", "oct", "october", "nov", "november", "dec", "december",
+}
 _PIDGIN_OUTPUT_MARKERS = {"dey", "di", "fit", "na", "no", "wey", "wetin", "go", "dem", "abeg", "gats"}
 
 _STEP_TEMPLATES: Tuple[Tuple[str, str, str], ...] = (
@@ -661,10 +675,13 @@ class GroundedGenerator:
 
         answer_text, next_steps, missing_info, cited = self._parse_model_output(raw_output, valid_ids)
 
-        inline_cited = [cid for cid in extract_passage_ids(answer_text) if cid in valid_ids]
+        all_inline_ids = extract_passage_ids(answer_text)
+        inline_cited = [cid for cid in all_inline_ids if cid in valid_ids]
+        has_hallucinated_citation = any(cid not in valid_ids for cid in all_inline_ids)
+        missing_unacknowledged = bool(uncovered) and missing_info.lower() in {"", "none", "n/a"}
         answer_tokens = set(re.findall(r"[a-z]+", answer_text.lower()))
         language_mismatch = reply_language == "Nigerian Pidgin" and len(answer_tokens & _PIDGIN_OUTPUT_MARKERS) < 2
-        if not inline_cited or language_mismatch:
+        if not inline_cited or has_hallucinated_citation or missing_unacknowledged or language_mismatch:
             return self._timed_fallback(
                 start, query, reply_language, top_passages, amendment_notes, subqueries
             )

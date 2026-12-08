@@ -1,18 +1,43 @@
 """Chronology-aware amendment resolver and deterministic policy constraint analyzer."""
 
+from datetime import date
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from src.schemas import PassageRecord, RetrievedPassage
 
-_MONTH_NUM = {"may": 5, "june": 6, "jul": 7, "july": 7}
+_MONTH_NUM = {
+    "jan": 1, "january": 1,
+    "feb": 2, "february": 2,
+    "mar": 3, "march": 3,
+    "apr": 4, "april": 4,
+    "may": 5,
+    "jun": 6, "june": 6,
+    "jul": 7, "july": 7,
+    "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10,
+    "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+_MONTH_PATTERN = (
+    r"Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|"
+    r"Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
+)
 _DATE_RE = re.compile(
-    r"\b(?:(\d{1,2})\s+(May|June|July)|(May|June|July)\s+(\d{1,2}))(?:\s*,?\s*2026)?\b",
+    rf"\b(?:(\d{{1,2}})\s+({_MONTH_PATTERN})|({_MONTH_PATTERN})\s+(\d{{1,2}}))(?:\s*,?\s*(\d{{4}}))?\b",
     flags=re.IGNORECASE,
 )
-_CGPA_RE = re.compile(r"\b([0-4]\.\d{1,2})\s*(?:cgpa|gpa|c\s*gpa)\b|\b(?:cgpa|gpa)\s*(?:of|be|is|=)?\s*([0-4]\.\d{1,2})\b", flags=re.IGNORECASE)
-_LEVEL_RE = re.compile(r"\b(100|200|300|400|500)[-\s]*level\b", flags=re.IGNORECASE)
-_AMOUNT_RE = re.compile(r"(?:ngn|naira)?\s*(\d{2,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*k)\b|\b(\d{5,7})\s*naira\b", flags=re.IGNORECASE)
+_CGPA_RE = re.compile(
+    r"\b([0-4]\.\d{1,2})\s*(?:cgpa|gpa|c\s*gpa)\b|\b(?:cgpa|gpa)\s*(?:of|be|is|=)?\s*([0-4]\.\d{1,2})\b",
+    flags=re.IGNORECASE,
+)
+_LEVEL_RE = re.compile(r"\b(\d{3})[-\s]*level\b", flags=re.IGNORECASE)
+_AMOUNT_RE = re.compile(
+    r"(?:ngn|naira|₦)\s*(\d+(?:,\d{3})+|\d{4,7}|\d+(?:\.\d+)?\s*k)\b"
+    r"|\b(\d+(?:,\d{3})+|\d{5,7}|\d+(?:\.\d+)?\s*k)\s*(?:naira|ngn)?\b",
+    flags=re.IGNORECASE,
+)
 
 
 def filter_superseded_passages(
@@ -25,8 +50,9 @@ def filter_superseded_passages(
         return list(top_passages)
 
     q_low = (query or "").lower()
+    query_dates = _extract_query_dates(query)
     asks_opening = any(w in q_low for w in ("open", "opening", "begin", "start")) or any(
-        m < 6 for m, _, _ in _extract_query_dates(query)
+        (y, m, d) < (2026, 6, 1) for y, m, d, _ in query_dates
     )
     asks_closing = any(w in q_low for w in ("close", "closing", "deadline", "late"))
 
@@ -99,12 +125,13 @@ def extract_supersession_map(passages: List[PassageRecord]) -> Dict[str, List[Di
     return mapping
 
 
-def _extract_query_dates(query: str) -> List[Tuple[int, int, str]]:
-    dates: List[Tuple[int, int, str]] = []
+def _extract_query_dates(query: str) -> List[Tuple[int, int, int, str]]:
+    dates: List[Tuple[int, int, int, str]] = []
     for m in _DATE_RE.finditer(query or ""):
         day_str = m.group(1) or m.group(4)
         month_str = (m.group(2) or m.group(3)).lower()
-        dates.append((_MONTH_NUM[month_str], int(day_str), m.group(0)))
+        year = int(m.group(5)) if m.group(5) else 2026
+        dates.append((year, _MONTH_NUM[month_str], int(day_str), m.group(0)))
     return dates
 
 
@@ -156,32 +183,45 @@ def _check_application_dates(
     if not (closing_id and date_topic):
         return []
 
-    cutoff = (6, 10) if closing_id == "N02-P01" else (6, 14)
+    cutoff = (2026, 6, 10) if closing_id == "N02-P01" else (2026, 6, 14)
     cutoff_str = "10 June 2026 at 11:59 PM WAT" if closing_id == "N02-P01" else "14 June 2026 at 11:59 PM WAT"
     checks: List[Dict[str, object]] = []
-    for month, day, raw_date in query_dates:
-        if (month, day) == (6, 25) and "bank" in q_low:
+    for year, month, day, raw_date in query_dates:
+        if (year, month, day) == (2026, 6, 25) and "bank" in q_low:
             continue
-        if (month, day) < (6, 1) and "N01-P01" in all_by_id:
+        try:
+            date(year, month, day)
+        except ValueError:
+            checks.append(
+                {
+                    "pids": [closing_id],
+                    "en": f"No, {raw_date} is not a valid calendar date; the 2026 ZIT bursary window runs from 1 June 2026 to {cutoff_str} [{closing_id}].",
+                    "pcm": f"No, {raw_date} no be valid calendar date; ZIT 2026 bursary window dey run from 1 June 2026 reach {cutoff_str} [{closing_id}].",
+                    "prompt_hint": f"DATE CHECK: {raw_date} is invalid -> Answer NO [{closing_id}].",
+                }
+            )
+            continue
+
+        if (year, month, day) < (2026, 6, 1) and "N01-P01" in all_by_id:
             pids = ["N01-P01", closing_id] if closing_id != "N01-P01" else ["N01-P01"]
             checks.append(
                 {
                     "pids": pids,
-                    "en": f"No, applications open on 1 June 2026 [N01-P01] and close on {cutoff_str} [{closing_id}], so {raw_date} is before the application window opens.",
-                    "pcm": f"No, application window dey open on 1 June 2026 [N01-P01] and e dey close on {cutoff_str} [{closing_id}], so {raw_date} never reach opening date.",
+                    "en": f"No, applications for the 2026 ZIT Bursary open on 1 June 2026 [N01-P01] and close on {cutoff_str} [{closing_id}], so {raw_date} is outside the 2026 application window.",
+                    "pcm": f"No, ZIT 2026 bursary window dey open on 1 June 2026 [N01-P01] and e dey close on {cutoff_str} [{closing_id}], so {raw_date} no dey inside di 2026 window.",
                     "prompt_hint": f"DATE CHECK: Opens 1 June 2026 [N01-P01], closes {cutoff_str} [{closing_id}]. {raw_date} is BEFORE opening -> Answer NO.",
                 }
             )
-        elif (month, day) > cutoff:
+        elif (year, month, day) > cutoff:
             checks.append(
                 {
                     "pids": [closing_id],
-                    "en": f"No, applications closed on {cutoff_str} (replaces the earlier 14 June 2026 date), so {raw_date} is past the deadline [{closing_id}].",
-                    "pcm": f"No. Application don close on {cutoff_str} (Notice N02 shift am back from 14 June 2026), so {raw_date} don pass closing date [{closing_id}].",
+                    "en": f"No, applications for the 2026 ZIT Bursary closed on {cutoff_str} (replaces the earlier 14 June 2026 date), so {raw_date} is past the closing deadline [{closing_id}].",
+                    "pcm": f"No. Application for 2026 ZIT Bursary don close on {cutoff_str} (Notice N02 shift am back from 14 June 2026), so {raw_date} don pass closing date [{closing_id}].",
                     "prompt_hint": f"DATE CHECK: Closing date is {cutoff_str} [{closing_id}]. {raw_date} is AFTER closing -> Answer NO, applications are closed.",
                 }
             )
-        elif (month, day) >= (6, 1):
+        elif (year, month, day) >= (2026, 6, 1):
             checks.append(
                 {
                     "pids": [closing_id],
@@ -241,6 +281,10 @@ def _check_eligibility_rules(
             ok = False
             reasons_en.append(f"{lvl}-level first-year students are not eligible (must be 200-500 level full-time) [N03-P01].")
             reasons_pcm.append(f"{lvl}-level fresher students no qualify (na 200-500 level full-time dem allow) [N03-P01].")
+        elif lvl > 500:
+            ok = False
+            reasons_en.append(f"{lvl}-level students are not eligible (must be 200-500 level full-time) [N03-P01].")
+            reasons_pcm.append(f"{lvl}-level students no qualify (na 200-500 level full-time dem allow) [N03-P01].")
         else:
             reasons_en.append(f"Full-time {lvl}-level status meets the 200-500 level requirement [N03-P01].")
             reasons_pcm.append(f"Full-time {lvl}-level meet di 200-500 level rule [N03-P01].")
@@ -298,9 +342,13 @@ def _check_bank_account_rules(
     by_id: Dict[str, PassageRecord],
 ) -> List[Dict[str, object]]:
     """Evaluate parent/guardian/third-party commercial bank account prohibitions."""
-    if "N05-P01" in by_id and any(
-        w in q_low for w in ("father", "papa", "mother", "mama", "parent", "guardian", "third-party")
-    ):
+    third_party_terms = (
+        "father", "papa", "mother", "mama", "parent", "guardian",
+        "third-party", "third party", "brother", "sister", "uncle",
+        "aunt", "friend", "guy", "cousin", "relative", "someone else",
+    )
+    bank_context = any(w in q_low for w in ("bank", "account", "alert", "payout", "payment"))
+    if "N05-P01" in by_id and bank_context and any(w in q_low for w in third_party_terms):
         return [
             {
                 "pids": ["N05-P01"],

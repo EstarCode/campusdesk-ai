@@ -90,6 +90,14 @@ def test_response_mode_validation_is_explicit():
         ("Which day bursary portal go open make student start apply?", "Nigerian Pidgin", "1 June 2026", "N01-P01"),
         ("Can I apply on 28 May 2026?", "English", "1 June 2026", "N01-P01"),
         ("Can I still submit my application on 10 June 2026?", "English", "Yes", "N02-P01"),
+        ("Can I apply on 15 August 2026?", "English", "No", "N02-P01"),
+        ("Can I still apply on 5 June 2027?", "English", "No", "N02-P01"),
+        ("Can I apply on 5 June 2025?", "English", "No", "N01-P01"),
+        ("Can I apply on 31 June 2026?", "English", "No", "N02-P01"),
+        ("I am a 600-level full-time student with 3.50 CGPA and no scholarship. Am I eligible?", "English", "No", "N03-P01"),
+        ("I am a 300-level Engineering student with 2.50 CGPA and NGN 250000 external scholarship. Am I eligible?", "English", "No", "N03-P02"),
+        ("Can I receive my bursary into my brother's commercial bank account?", "English", "No", "N05-P01"),
+        ("I fit use my guy bank account collect di bursary alert?", "Nigerian Pidgin", "No", "N05-P01"),
         ("I be orphan student, which extra paper I gats add join di normal documents?", "Nigerian Pidgin", "Affidavit", "N06-P01"),
         ("Fresher wey dey 100 level Engineering fit apply?", "Nigerian Pidgin", "No", "N03-P01"),
         ("If I get 250,000 naira external scholarship, I fit still collect ZIT bursary?", "Nigerian Pidgin", "No", "N03-P02"),
@@ -103,6 +111,7 @@ def test_real_world_edge_cases_in_english_and_pidgin(
 ):
     resp = answer_question(query, reply_language=lang, response_mode="verified")
     assert resp.grounded.answer.strip() != ""
+    assert resp.grounded.citation_warnings == []
     assert expected_snippet.lower() in resp.grounded.answer.lower()
     assert expected_citation in resp.grounded.cited_passage_ids
     assert resp.grounded.missing_information == "None"
