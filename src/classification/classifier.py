@@ -11,7 +11,7 @@ from src.classification.model_loader import (
     load_finetuned_encoder,
     load_tfidf_baseline,
 )
-from src.config import DEFAULT_DEPLOYED_CLASSIFIER, FINE_TUNED_DIR, LABEL_MAP_PATH, TFIDF_MODEL_PATH
+from src.config import DEFAULT_DEPLOYED_CLASSIFIER, FINE_TUNED_DIR, TFIDF_MODEL_PATH
 from src.schemas import IntentPrediction
 
 
@@ -44,7 +44,7 @@ class EncoderIntentClassifier:
     def __init__(
         self,
         model_dir: Path = FINE_TUNED_DIR,
-        label_map_path: Path = LABEL_MAP_PATH,
+        label_map_path: Optional[Path] = None,
     ):
         self.tokenizer, self.model, self.id2label, self.device = load_finetuned_encoder(
             model_dir=model_dir,
@@ -89,4 +89,9 @@ def get_classifier(choice: Optional[str] = None):
         else:
             _CLASSIFIER_CACHE[selected] = TfidfIntentClassifier()
     return _CLASSIFIER_CACHE[selected]
+
+
+def clear_classifier_cache() -> None:
+    """Release cached classifier instances from memory."""
+    _CLASSIFIER_CACHE.clear()
 

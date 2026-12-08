@@ -67,8 +67,7 @@ capstone/
 │   └── CampusDesk_AI_Colab.ipynb # Unified executed all-in-one Colab & local notebook
 ├── artifacts/
 │   ├── baseline/tfidf_baseline.joblib
-│   ├── fine_tuned/               # Saved Davlan/afro-xlmr-small checkpoint + tokenizer
-│   ├── label_map.json
+│   ├── fine_tuned/               # Saved Davlan/afro-xlmr-small checkpoint, tokenizer & label_map.json
 │   └── classifier_comparison.json
 ├── indexes/
 │   ├── passage_embeddings.npz    # Multilingual-E5 embeddings
@@ -135,7 +134,7 @@ Upload or open [`notebooks/CampusDesk_AI_Colab.ipynb`](notebooks/CampusDesk_AI_C
 ```python
 from src.classification.classifier import EncoderIntentClassifier
 
-clf = EncoderIntentClassifier()  # loads artifacts/fine_tuned/ and artifacts/label_map.json
+clf = EncoderIntentClassifier()  # loads checkpoint and label_map.json from artifacts/fine_tuned/
 pred = clf.predict("I fit still apply on 12 June 2026? Which papers I need carry?")
 print(pred.label, pred.confidence, pred.probabilities)
 ```

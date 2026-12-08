@@ -5,6 +5,24 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
+
+def _load_dotenv(env_path: Path) -> None:
+    """Populate os.environ from a local .env file without overriding existing env vars."""
+    if not env_path.exists():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+_load_dotenv(ROOT_DIR / ".env")
+
 RAW_PDF_DIR = ROOT_DIR / "data" / "raw" / "pdf"
 RAW_CSV_DIR = ROOT_DIR / "data" / "raw" / "csv"
 DATA_DIR = ROOT_DIR / "data"
@@ -17,7 +35,7 @@ ARTIFACTS_DIR = ROOT_DIR / "artifacts"
 BASELINE_DIR = ARTIFACTS_DIR / "baseline"
 FINE_TUNED_DIR = ARTIFACTS_DIR / "fine_tuned"
 TFIDF_MODEL_PATH = BASELINE_DIR / "tfidf_baseline.joblib"
-LABEL_MAP_PATH = ARTIFACTS_DIR / "label_map.json"
+LABEL_MAP_PATH = FINE_TUNED_DIR / "label_map.json"
 CLASSIFIER_COMPARISON_PATH = ARTIFACTS_DIR / "classifier_comparison.json"
 
 EMBEDDINGS_INDEX_PATH = ROOT_DIR / "indexes" / "passage_embeddings.npz"
@@ -44,14 +62,14 @@ GENERATOR_COLAB_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
 ASR_MODEL_ID = "openai/whisper-small"
 ASR_FALLBACK_MODEL_ID = "openai/whisper-base"
 
-DEFAULT_DEPLOYED_CLASSIFIER = "encoder"
+DEFAULT_DEPLOYED_CLASSIFIER = (os.getenv("CAMPUSDESK_CLASSIFIER") or "encoder").strip().lower()
 TOP_K_PASSAGES = 3
 
-ALLOW_MODEL_DOWNLOADS = os.getenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS", "").lower() in {
+ALLOW_MODEL_DOWNLOADS = (os.getenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS") or "").strip().lower() in {
     "1",
     "true",
     "yes",
 }
 
-DEFAULT_RESPONSE_MODE = "verified"
+DEFAULT_RESPONSE_MODE = (os.getenv("CAMPUSDESK_RESPONSE_MODE") or "verified").strip().lower()
 RESPONSE_MODES = {"verified", "llm"}

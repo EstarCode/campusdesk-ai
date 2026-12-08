@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 .env
 artifacts/_encoder_runs/
+artifacts/fine_tuned/training_args.bin
 *.log
 .DS_Store
 Thumbs.db

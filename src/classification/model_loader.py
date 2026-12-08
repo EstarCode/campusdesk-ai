@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 import joblib
 import torch
@@ -30,7 +30,7 @@ def load_label_map(label_map_path: Path = LABEL_MAP_PATH) -> Dict[int, str]:
 
 def load_finetuned_encoder(
     model_dir: Path = FINE_TUNED_DIR,
-    label_map_path: Path = LABEL_MAP_PATH,
+    label_map_path: Optional[Path] = None,
 ) -> Tuple[AutoTokenizer, AutoModelForSequenceClassification, Dict[int, str], str]:
     """Reload fine-tuned Hugging Face encoder checkpoint, tokenizer, and label map."""
     if not model_dir.exists() or not (model_dir / "config.json").exists():
@@ -38,7 +38,7 @@ def load_finetuned_encoder(
             f"Fine-tuned encoder checkpoint not found at {model_dir}. "
             "Run scripts/train_classifiers.py first."
         )
-    effective_label_map = label_map_path if label_map_path.exists() else (model_dir / "label_map.json")
+    effective_label_map = label_map_path or (model_dir / "label_map.json")
     id2label = load_label_map(effective_label_map)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tokenizer = AutoTokenizer.from_pretrained(model_dir)
