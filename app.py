@@ -1,4 +1,3 @@
-import json
 import logging
 import os
 from typing import Optional, Tuple
@@ -11,12 +10,53 @@ from src.speech.transcription import get_transcriber
 
 logger = logging.getLogger(__name__)
 
-PRIVACY_NOTICE = (
-    "**Privacy & Safe-Testing Notice:** Voice notes recorded or uploaded in this app are "
-    "transcribed using local Whisper ASR into the editable text box and deleted immediately "
-    "after transcription (`delete_after=True`). Live queries and transcripts stay strictly in memory "
-    "and are never written to disk. All notices, fees, and voice fixtures use fictional ZIT data."
+PRIVACY_NOTICE = "Local Whisper ASR · Ephemeral temp audio · In-memory only · Synthetic ZIT corpus"
+
+APP_THEME = gr.themes.Base(
+    primary_hue="emerald",
+    neutral_hue="slate",
+    radius_size="md",
 )
+
+APP_CSS = """
+.gradio-container {
+    max-width: 1180px !important;
+    margin: 0 auto !important;
+    padding-top: 1.25rem !important;
+}
+.cd-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1.2rem;
+    border: 1px solid var(--border-color-primary);
+    border-radius: 12px;
+    background: var(--background-fill-secondary);
+    margin-bottom: 0.75rem;
+}
+.cd-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+}
+.cd-badge {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color-primary);
+    background: var(--background-fill-primary);
+    white-space: nowrap;
+}
+.cd-footer {
+    text-align: center;
+    font-size: 0.78rem;
+    opacity: 0.72;
+    margin-top: 0.65rem;
+}
+"""
 
 
 def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
@@ -26,37 +66,40 @@ def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
 
 
 def _format_answer_markdown(resp) -> str:
-    lines = [f"### Answer ({resp.reply_language})\n", resp.grounded.answer]
+    lines = [f"**{resp.reply_language}**\n", resp.grounded.answer]
     if resp.grounded.next_steps:
-        lines.append("\n### Next Steps Checklist")
+        lines.append("\n**Next Steps**")
         lines.extend(f"- [ ] {step}" for step in resp.grounded.next_steps)
     if resp.grounded.missing_information and resp.grounded.missing_information.lower() != "none":
-        lines.append(f"\n> **Missing / Unsettled Information:** {resp.grounded.missing_information}")
+        lines.append(f"\n> **Not Covered:** {resp.grounded.missing_information}")
     if resp.grounded.cited_passage_ids:
         lines.append(
-            f"\n**Cited Passages:** {', '.join(f'`{cid}`' for cid in resp.grounded.cited_passage_ids)}"
+            f"\n**Sources:** {' '.join(f'`{cid}`' for cid in resp.grounded.cited_passage_ids)}"
         )
     if resp.grounded.citation_warnings:
-        lines.append(f"\n*Grounding validator note:* {'; '.join(resp.grounded.citation_warnings)}")
+        lines.append(f"\n*Validator:* {'; '.join(resp.grounded.citation_warnings)}")
     return "\n".join(lines)
 
 
 def _format_trace_markdown(resp) -> str:
     trace_lines = [
-        f"- **Classifier Used:** `{resp.intent.model_used}`",
-        f"- **Predicted Intent:** `{resp.intent.label}` (`{resp.intent.confidence:.2%}`, `{resp.intent.latency_ms:.1f} ms`)",
-        f"- **Query Plan:** multi-part=`{resp.query_plan.is_multipart}`, detected_hint=`{resp.query_plan.detected_language_hint}`, subqueries=`{resp.query_plan.subqueries}`",
-        f"- **Intent Probabilities:** `{json.dumps({k: round(v, 3) for k, v in resp.intent.probabilities.items()})}`",
-        f"- **Total Pipeline Latency:** `{resp.total_latency_ms:.0f} ms` (Generator: `{resp.grounded.latency_ms:.0f} ms`)",
-        "\n**Top-3 Retrieved Passages (Hybrid Dense + BM25 + Soft Intent Bonus):**",
+        "| Metric | Value |",
+        "|---|---|",
+        f"| Intent | `{resp.intent.label}` ({resp.intent.confidence:.1%}, {resp.intent.latency_ms:.0f} ms) |",
+        f"| Classifier | `{resp.intent.model_used}` |",
+        f"| Language Hint | `{resp.query_plan.detected_language_hint}` (multi-part: `{resp.query_plan.is_multipart}`) |",
+        f"| Latency | `{resp.total_latency_ms:.0f} ms` total (`{resp.grounded.latency_ms:.0f} ms` generation) |",
+        f"| Sub-queries | `{'` · `'.join(resp.query_plan.subqueries)}` |",
+        "",
+        "**Retrieved Passages**",
     ]
     for rp in resp.top_passages:
         trace_lines.append(
-            f"{rp.rank}. **`{rp.passage.passage_id}`** ({rp.passage.doc_id}, {rp.passage.date}) — "
-            f"total=`{rp.score:.3f}` [dense=`{rp.dense_score:.3f}`, lexical=`{rp.lexical_score:.3f}`, intent_bonus=`{rp.intent_bonus:.3f}`]"
+            f"{rp.rank}. `{rp.passage.passage_id}` ({rp.passage.doc_id}, {rp.passage.date}) — "
+            f"`{rp.score:.3f}` (dense `{rp.dense_score:.3f}` · bm25 `{rp.lexical_score:.3f}` · intent `+{rp.intent_bonus:.3f}`)"
         )
     if resp.amendment_notes:
-        trace_lines.append("\n**Amendment Resolution Applied:**")
+        trace_lines.append("\n**Amendments**")
         trace_lines.extend(f"- {note}" for note in resp.amendment_notes)
     return "\n".join(trace_lines)
 
@@ -65,16 +108,15 @@ def _format_passage_cards(resp) -> Tuple[str, str, str]:
     cards = []
     for rp in resp.top_passages:
         p = rp.passage
-        badge = "✅ CITED IN ANSWER" if p.passage_id in resp.grounded.cited_passage_ids else "Retrieved (Top-3)"
-        amend_line = f"\n**Amends:** `{p.amends_doc_id}` — {p.amends_scope}" if p.amends_doc_id else ""
+        badge = "Cited" if p.passage_id in resp.grounded.cited_passage_ids else "Retrieved"
+        amend_line = f" · amends `{p.amends_doc_id}`" if p.amends_doc_id else ""
         cards.append(
-            f"#### [{p.passage_id}] {p.title} — *{badge}*\n"
-            f"**Format:** `{p.format.upper()}` | **Date:** `{p.date}` | **Version:** `{p.version}` | "
-            f"**Location:** `{p.section_or_row}`{amend_line}\n\n"
+            f"#### [{p.passage_id}] {p.title} · `{badge}`\n"
+            f"`{p.format.upper()}` · `{p.date}` · `v{p.version}` · `{p.section_or_row}`{amend_line}\n\n"
             f"> {p.text}"
         )
     while len(cards) < 3:
-        cards.append("No passage retrieved in this slot.")
+        cards.append("")
     return cards[0], cards[1], cards[2]
 
 
@@ -85,7 +127,7 @@ def handle_ask(
     response_mode: str = DEFAULT_RESPONSE_MODE,
 ) -> Tuple[str, str, str, str, str]:
     if not question_text or not question_text.strip():
-        return "⚠️ Please type your question or transcribe a voice note first.", "", "", "", ""
+        return "Enter a question or transcribe a voice note to continue.", "", "", "", ""
 
     try:
         resp = answer_question(
@@ -97,9 +139,8 @@ def handle_ask(
     except Exception:
         logger.exception("Failed to process CampusDesk query")
         return (
-            "### CampusDesk is temporarily unavailable\n"
-            "Please try again in a moment. If the problem continues, contact the Bursary Office directly.",
-            "The request did not complete. Check local model/index setup in the server logs.",
+            "Service temporarily unavailable. Check server logs and retry.",
+            "",
             "",
             "",
             "",
@@ -110,48 +151,55 @@ def handle_ask(
 
 
 def build_demo() -> gr.Blocks:
-    with gr.Blocks(title="CampusDesk AI — ZIT Bursary Helpdesk") as demo:
-        gr.Markdown(
-            "# CampusDesk AI — Zaria Institute of Technology (ZIT) Bursary Helpdesk\n"
-            "Bilingual (**English & Nigerian Pidgin**) helpdesk backed by official ZIT PDF notices and fee CSV schedules."
+    with gr.Blocks(title="CampusDesk AI") as demo:
+        gr.HTML(
+            "<div class='cd-header'>"
+            "<div class='cd-title'>CampusDesk AI</div>"
+            "<div class='cd-badge'>ZIT Bursary · English &amp; Nigerian Pidgin</div>"
+            "</div>"
         )
 
-        with gr.Row():
+        with gr.Row(equal_height=False):
             with gr.Column(scale=5):
-                audio_in = gr.Audio(
-                    sources=["microphone", "upload"],
-                    type="filepath",
-                    format="wav",
-                    label="1. Optional Voice Note (English or Nigerian Pidgin)",
-                )
-                transcribe_btn = gr.Button("Transcribe Voice to Editable Box", variant="secondary")
-                asr_status = gr.Textbox(
-                    label="Speech Diagnostics / Fallback Notice",
-                    interactive=False,
-                    value="Type below directly, or record/upload audio and click Transcribe.",
-                )
                 question_box = gr.Textbox(
-                    label="2. Student Question (Review & Edit Transcript Before Submitting)",
-                    placeholder="e.g. I fit still apply on 12 June 2026? Which paper I need carry?",
+                    label="Question",
+                    placeholder="Ask about deadlines, eligibility, documents, or fees...",
                     lines=3,
                 )
-                reply_lang = gr.Radio(
-                    choices=LANGUAGE_CHOICES,
-                    value="Nigerian Pidgin",
-                    label="3. Reply Language",
-                )
-                with gr.Accordion("Advanced diagnostic controls", open=False):
+                with gr.Row():
+                    reply_lang = gr.Radio(
+                        choices=LANGUAGE_CHOICES,
+                        value="Nigerian Pidgin",
+                        label="Language",
+                        scale=3,
+                    )
+                    submit_btn = gr.Button("Ask", variant="primary", scale=1)
+
+                with gr.Accordion("Voice Input", open=False):
+                    audio_in = gr.Audio(
+                        sources=["microphone", "upload"],
+                        type="filepath",
+                        format="wav",
+                        label="Audio",
+                    )
+                    transcribe_btn = gr.Button("Transcribe", variant="secondary")
+                    asr_status = gr.Textbox(
+                        show_label=False,
+                        interactive=False,
+                        placeholder="Transcript status",
+                    )
+
+                with gr.Accordion("Settings", open=False):
                     clf_choice = gr.Radio(
                         choices=["encoder", "baseline"],
                         value=DEFAULT_DEPLOYED_CLASSIFIER,
-                        label="Intent Classifier",
+                        label="Classifier",
                     )
                     mode_choice = gr.Radio(
                         choices=["verified", "llm"],
                         value=DEFAULT_RESPONSE_MODE,
-                        label="Response Mode",
+                        label="Mode",
                     )
-                submit_btn = gr.Button("Ask CampusDesk AI", variant="primary")
 
                 gr.Examples(
                     examples=[
@@ -162,26 +210,30 @@ def build_demo() -> gr.Blocks:
                         ["Bursary office dey refund hostel accommodation money for students wey dey stay off-campus during IT?", "Nigerian Pidgin"],
                     ],
                     inputs=[question_box, reply_lang],
-                    label="Sample Acceptance & Edge-Case Queries",
+                    label="Examples",
                 )
 
             with gr.Column(scale=7):
-                answer_out = gr.Markdown(label="Grounded Guidance & Checklist")
-                with gr.Accordion("Technical trace (for support and testing)", open=False):
-                    trace_out = gr.Markdown(label="Technical Trace")
-                with gr.Accordion("Open exact source passages", open=False):
-                    p1_out = gr.Markdown(label="Retrieved Passage 1")
-                    gr.Markdown("---")
-                    p2_out = gr.Markdown(label="Retrieved Passage 2")
-                    gr.Markdown("---")
-                    p3_out = gr.Markdown(label="Retrieved Passage 3")
+                with gr.Tabs():
+                    with gr.Tab("Answer"):
+                        answer_out = gr.Markdown(
+                            value="*Ask a question or pick an example to view grounded guidance.*",
+                            label="Answer",
+                        )
+                    with gr.Tab("Sources"):
+                        p1_out = gr.Markdown(label="Source 1")
+                        p2_out = gr.Markdown(label="Source 2")
+                        p3_out = gr.Markdown(label="Source 3")
+                    with gr.Tab("Trace"):
+                        trace_out = gr.Markdown(label="Trace")
 
-        gr.Markdown(f"---\n{PRIVACY_NOTICE}")
+        gr.HTML(f"<div class='cd-footer'>{PRIVACY_NOTICE}</div>")
 
         transcribe_btn.click(
             fn=handle_transcribe,
             inputs=[audio_in],
             outputs=[question_box, asr_status],
+            api_name="handle_transcribe",
         ).then(
             fn=lambda: None,
             inputs=None,
@@ -191,6 +243,7 @@ def build_demo() -> gr.Blocks:
             fn=handle_ask,
             inputs=[question_box, reply_lang, clf_choice, mode_choice],
             outputs=[answer_out, trace_out, p1_out, p2_out, p3_out],
+            api_name="handle_ask",
         )
     return demo
 
@@ -213,7 +266,13 @@ def launch_demo(
     host, port = resolve_server_binding(server_name=server_name, server_port=server_port)
     demo = build_demo()
     demo.queue(default_concurrency_limit=1, max_size=8)
-    demo.launch(share=share, server_name=host, server_port=port)
+    demo.launch(
+        share=share,
+        server_name=host,
+        server_port=port,
+        theme=APP_THEME,
+        css=APP_CSS,
+    )
 
 
 if __name__ == "__main__":
