@@ -59,10 +59,16 @@ GENERATOR_COLAB_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
 ASR_MODEL_ID = "openai/whisper-small"
 ASR_FALLBACK_MODEL_ID = "openai/whisper-base"
 
-DEFAULT_DEPLOYED_CLASSIFIER = (os.getenv("CAMPUSDESK_CLASSIFIER") or "encoder").strip().lower()
+DEFAULT_DEPLOYED_CLASSIFIER = (
+    os.getenv("CAMPUSMIND_CLASSIFIER") or os.getenv("CAMPUSDESK_CLASSIFIER") or "encoder"
+).strip().lower()
 TOP_K_PASSAGES = 3
 
-_ENV_ALLOW_DOWNLOADS = (os.getenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS") or "").strip().lower()
+_ENV_ALLOW_DOWNLOADS = (
+    os.getenv("CAMPUSMIND_ALLOW_MODEL_DOWNLOADS")
+    or os.getenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS")
+    or ""
+).strip().lower()
 if _ENV_ALLOW_DOWNLOADS in {"1", "true", "yes"}:
     ALLOW_MODEL_DOWNLOADS = True
 elif _ENV_ALLOW_DOWNLOADS in {"0", "false", "no"}:
@@ -70,5 +76,7 @@ elif _ENV_ALLOW_DOWNLOADS in {"0", "false", "no"}:
 else:
     ALLOW_MODEL_DOWNLOADS = bool(os.getenv("SPACE_ID"))
 
-DEFAULT_RESPONSE_MODE = (os.getenv("CAMPUSDESK_RESPONSE_MODE") or "verified").strip().lower()
+DEFAULT_RESPONSE_MODE = (
+    os.getenv("CAMPUSMIND_RESPONSE_MODE") or os.getenv("CAMPUSDESK_RESPONSE_MODE") or "verified"
+).strip().lower()
 RESPONSE_MODES = {"verified", "llm"}

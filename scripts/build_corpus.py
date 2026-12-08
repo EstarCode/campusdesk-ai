@@ -14,7 +14,7 @@ from src.config import (
 )
 from src.document_processing.chunker import build_passages_from_sources
 
-PERMISSION_NOTE = "Authored original synthetic corpus for CampusDesk AI (CC-BY-4.0, safe to share)"
+PERMISSION_NOTE = "Authored original synthetic corpus for CampusMind AI (CC-BY-4.0, safe to share)"
 
 PDF_NOTICES: List[Dict] = [
     {

@@ -19,7 +19,7 @@ metrics:
   - accuracy
 ---
 
-# CampusDesk AI — Intent Classifier
+# CampusMind AI — Intent Classifier
 
 Fine-tuned `Davlan/afro-xlmr-small` checkpoint for 4-class intent routing on English and Nigerian Pidgin bursary queries.
 

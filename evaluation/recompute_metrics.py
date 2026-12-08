@@ -6,14 +6,14 @@ from src.evaluation.metrics import compute_aggregates, load_jsonl
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Recompute CampusDesk AI end-to-end metrics.")
+    parser = argparse.ArgumentParser(description="Recompute CampusMind AI end-to-end metrics.")
     parser.add_argument("--input", type=Path, default=E2E_RESULTS_PATH)
     args = parser.parse_args()
 
     records = load_jsonl(args.input)
     summary = compute_aggregates(records)
     m = summary["metrics"]
-    print("=== CampusDesk AI Recomputed Evaluation Metrics ===")
+    print("=== CampusMind AI Recomputed Evaluation Metrics ===")
     print(f"Source file             : {args.input}")
     print(f"Evidence Recall@3       : {m['evidence_recall_at_3']['score']:.4f} (over {m['evidence_recall_at_3']['denominator']} prompts)")
     print(f"Supported Answers       : {m['supported_answers']['count']} / {m['supported_answers']['denominator']} ({m['supported_answers']['rate']:.1%})")

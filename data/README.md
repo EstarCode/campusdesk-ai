@@ -17,7 +17,7 @@ size_categories:
   - n<1K
 ---
 
-# CampusDesk AI — Dataset
+# CampusMind AI — Dataset
 
 Synthetic bilingual (English and Nigerian Pidgin) dataset for intent classification and passage retrieval in the ZIT Bursary Helpdesk capstone project.
 

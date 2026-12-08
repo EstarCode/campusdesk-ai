@@ -81,14 +81,14 @@ def build_report(output_pdf: Path | None = None) -> Path:
     </style>
     </head>
     <body>
-      <h1>CampusDesk AI: Technical Design &amp; Evaluation Report</h1>
+      <h1>CampusMind AI: Technical Design &amp; Evaluation Report</h1>
       <div class="subtitle">
         Bilingual (English &amp; Nigerian Pidgin) Voice-Enabled Campus Bursary Helpdesk for Zaria Institute of Technology (ZIT)
       </div>
 
       <h2>1. System Scope &amp; Core Architecture</h2>
       <p>
-        CampusDesk AI answers student questions on ZIT bursary deadlines, eligibility, required documents, and grant/fee schedules
+        CampusMind AI answers student questions on ZIT bursary deadlines, eligibility, required documents, and grant/fee schedules
         across <strong>9 synthetic official sources</strong> (8 PDF notices <code>N01</code>–<code>N08</code> and 1 CSV fee table <code>N09</code>)
         segmented into <strong>17 immutable section/row passages</strong> (<code>N01-P01</code> through <code>N09-R06</code>).
         The pipeline runs <code>QueryPlanner &rarr; IntentClassifier &rarr; HybridRetriever &rarr; AmendmentResolver &amp; ConstraintChecker &rarr; VerifiedResponseGenerator / GroundedGenerator &rarr; CitationValidator</code>,
@@ -190,7 +190,7 @@ def build_report(output_pdf: Path | None = None) -> Path:
         <strong>Privacy Note (Verified Against Code):</strong> All spoken inputs in <code>app.py</code> and <code>src/speech/transcription.py</code> execute locally via Whisper (<code>local_files_only=True</code> by default) into the editable composer and call <code>Path.unlink()</code> immediately after transcription (<code>delete_after=True</code>, covered by pytest). Live queries stay strictly in memory; all notices, fee tables, and Nigerian-accented synthetic TTS fixtures (<code>evaluation/voice_records/</code>) use fictional ZIT scenarios with zero student PII.
       </p>
       <p>
-        <strong>Core Trade-Off — Generative Fluency &amp; CPU Latency vs. Grounded Reliability:</strong> Running unconstrained <code>Qwen2.5-1.5B</code> on CPU took ~{retest_lat_s:.2f}s/query while reaching 40.0% supported answers and 12.5% unknown handling on the 24-prompt synthetic suite. Separating fast CPU inference (<code>verified</code> mode: ~{verified_lat_s:.2f}s/query, 20/20 supported and 12/12 cross-language parity via scoped templates) from GPU generative synthesis (<code>CAMPUSDESK_RESPONSE_MODE=llm</code> with pre-verified constraints on T4/Colab) avoids CPU wait times and silent policy fabrications.
+        <strong>Core Trade-Off — Generative Fluency &amp; CPU Latency vs. Grounded Reliability:</strong> Running unconstrained <code>Qwen2.5-1.5B</code> on CPU took ~{retest_lat_s:.2f}s/query while reaching 40.0% supported answers and 12.5% unknown handling on the 24-prompt synthetic suite. Separating fast CPU inference (<code>verified</code> mode: ~{verified_lat_s:.2f}s/query, 20/20 supported and 12/12 cross-language parity via scoped templates) from GPU generative synthesis (<code>CAMPUSMIND_RESPONSE_MODE=llm</code> with pre-verified constraints on T4/Colab) avoids CPU wait times and silent policy fabrications.
       </p>
     </body>
     </html>

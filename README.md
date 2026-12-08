@@ -1,5 +1,5 @@
 ---
-title: CampusDesk AI
+title: CampusMind AI
 emoji: 🎓
 colorFrom: green
 colorTo: blue
@@ -21,7 +21,7 @@ tags:
   - afro-xlmr
 ---
 
-# CampusDesk AI
+# CampusMind AI
 
 Bilingual (English and Nigerian Pidgin) text and voice Retrieval-Augmented Generation (RAG) helpdesk for the fictional Zaria Institute of Technology (ZIT) Bursary & Welfare Office. Answers student enquiries over 9 synthetic policy notices (`N01`–`N08` PDFs and `N09` CSV, 17 passages) with dated amendment scoping, constraint checks, source citations, and local Whisper transcription.
 
@@ -51,7 +51,7 @@ Bilingual (English and Nigerian Pidgin) text and voice Retrieval-Augmented Gener
 | `artifacts/` | Saved TF-IDF baseline (`artifacts/baseline/`), fine-tuned Afro-XLM-R checkpoint (`artifacts/fine_tuned/`), and `artifacts/classifier_comparison.json` |
 | `indexes/` | Precomputed `indexes/passage_embeddings.npz` and `indexes/bm25_corpus.json` |
 | `evaluation/` | 24 held-out prompts (`evaluation/gold_answers.json`), voice WAV fixtures (`evaluation/voice_records/`), run logs, `evaluation/failure_traces.md`, and `evaluation/recompute_metrics.py` |
-| `notebooks/` | Self-contained Colab and local notebook (`notebooks/CampusDesk_AI_Colab.ipynb`) |
+| `notebooks/` | Self-contained Colab and local notebook (`notebooks/CampusMind_AI_Colab.ipynb`) |
 | `scripts/` | Build, training, evaluation, and PDF report (`scripts/build_report.py`) scripts |
 | `tests/` | Unit and integration test suite (`pytest`) |
 | `report/` | Compiled 2-page report (`report/technical_report.pdf`) |
@@ -69,7 +69,7 @@ Copy-Item .env.example .env
 .venv\Scripts\python.exe app.py
 ```
 
-Open `http://127.0.0.1:7860`. Models load from local cache by default (`CAMPUSDESK_ALLOW_MODEL_DOWNLOADS=0`); set `CAMPUSDESK_ALLOW_MODEL_DOWNLOADS=1` on a fresh machine for initial downloads.
+Open `http://127.0.0.1:7860`. Models load from local cache by default (`CAMPUSMIND_ALLOW_MODEL_DOWNLOADS=0`); set `CAMPUSMIND_ALLOW_MODEL_DOWNLOADS=1` on a fresh machine for initial downloads.
 
 ### Rebuild Data, Models, and Indexes
 
@@ -84,14 +84,14 @@ Open `http://127.0.0.1:7860`. Models load from local cache by default (`CAMPUSDE
 
 | Environment Variable | Default | Options |
 |---|---|---|
-| `CAMPUSDESK_CLASSIFIER` | `encoder` | `encoder` (`Davlan/afro-xlmr-small`), `baseline` (TF-IDF) |
-| `CAMPUSDESK_RESPONSE_MODE` | `verified` | `verified` (deterministic bilingual synthesis), `llm` (`Qwen2.5`) |
-| `CAMPUSDESK_GEN_MODEL` | Auto (`1.5B` CPU / `3B` CUDA) | Hugging Face causal LM ID (used only when mode is `llm`) |
-| `CAMPUSDESK_ALLOW_MODEL_DOWNLOADS` | `0` locally / `1` on `SPACE_ID` | `0`, `1` |
+| `CAMPUSMIND_CLASSIFIER` | `encoder` | `encoder` (`Davlan/afro-xlmr-small`), `baseline` (TF-IDF) |
+| `CAMPUSMIND_RESPONSE_MODE` | `verified` | `verified` (deterministic bilingual synthesis), `llm` (`Qwen2.5`) |
+| `CAMPUSMIND_GEN_MODEL` | Auto (`1.5B` CPU / `3B` CUDA) | Hugging Face causal LM ID (used only when mode is `llm`) |
+| `CAMPUSMIND_ALLOW_MODEL_DOWNLOADS` | `0` locally / `1` on `SPACE_ID` | `0`, `1` |
 
 ### Colab & Deployment
 
-- **Google Colab:** Open [`notebooks/CampusDesk_AI_Colab.ipynb`](notebooks/CampusDesk_AI_Colab.ipynb) to run corpus verification, model comparison, evaluation checks, and an optional shareable Gradio instance.
+- **Google Colab:** Open [`notebooks/CampusMind_AI_Colab.ipynb`](notebooks/CampusMind_AI_Colab.ipynb) to run corpus verification, model comparison, evaluation checks, and an optional shareable Gradio instance.
 - **Hugging Face Spaces / Containers:** Configured via YAML (`sdk: gradio`, `app_file: app.py`). Setting `SPACE_ID` or `PORT` automatically binds `0.0.0.0` and enables Hub cache downloads in `src/config.py`.
 
 ---

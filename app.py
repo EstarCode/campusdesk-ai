@@ -12,7 +12,7 @@ from src.speech.transcription import get_transcriber
 
 logger = logging.getLogger(__name__)
 
-APP_TITLE = "CampusDesk AI"
+APP_TITLE = "CampusMind AI"
 LANGUAGE_MODE_CHOICES = ["Auto", *LANGUAGE_CHOICES]
 _INLINE_CITATION_RE = re.compile(r"\s*\[N\d{2}-[PR]\d{2}(?:,\s*N\d{2}-[PR]\d{2})*\]")
 
@@ -335,7 +335,7 @@ def _append_turn(
         )
         messages.append({"role": "assistant", "content": _format_answer_markdown(resp)})
     except Exception:
-        logger.exception("Failed to process CampusDesk chat turn")
+        logger.exception("Failed to process CampusMind chat turn")
         messages.append(
             {
                 "role": "assistant",

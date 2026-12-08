@@ -27,11 +27,11 @@ def test_query_planner_splits_multipart_and_detects_pidgin():
 
 def test_dotenv_loader_and_empty_reranker(tmp_path: Path, monkeypatch):
     env_file = tmp_path / ".env"
-    env_file.write_text("CAMPUSDESK_TEST_VAR=hello_world\n# comment\n", encoding="utf-8")
-    monkeypatch.delenv("CAMPUSDESK_TEST_VAR", raising=False)
+    env_file.write_text("CAMPUSMIND_TEST_VAR=hello_world\n# comment\n", encoding="utf-8")
+    monkeypatch.delenv("CAMPUSMIND_TEST_VAR", raising=False)
     _load_dotenv(env_file)
     import os
-    assert os.environ["CAMPUSDESK_TEST_VAR"] == "hello_world"
+    assert os.environ["CAMPUSMIND_TEST_VAR"] == "hello_world"
     assert rerank_passages([], [], []) == []
 
 
@@ -50,19 +50,20 @@ def test_deployment_server_binding_and_hf_space_downloads(monkeypatch):
     assert app_mod.resolve_server_binding() == ("0.0.0.0", 8080)
 
     monkeypatch.delenv("PORT", raising=False)
-    monkeypatch.setenv("SPACE_ID", "Estarcode/campusdesk-ai")
+    monkeypatch.setenv("SPACE_ID", "Estarcode/campusmind-ai")
     assert app_mod.resolve_server_binding() == ("0.0.0.0", 7860)
 
+    monkeypatch.delenv("CAMPUSMIND_ALLOW_MODEL_DOWNLOADS", raising=False)
     monkeypatch.delenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS", raising=False)
     importlib.reload(cfg_mod)
     assert cfg_mod.ALLOW_MODEL_DOWNLOADS is True
 
-    monkeypatch.setenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS", "0")
+    monkeypatch.setenv("CAMPUSMIND_ALLOW_MODEL_DOWNLOADS", "0")
     importlib.reload(cfg_mod)
     assert cfg_mod.ALLOW_MODEL_DOWNLOADS is False
 
     monkeypatch.delenv("SPACE_ID", raising=False)
-    monkeypatch.delenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS", raising=False)
+    monkeypatch.delenv("CAMPUSMIND_ALLOW_MODEL_DOWNLOADS", raising=False)
     importlib.reload(cfg_mod)
 
 

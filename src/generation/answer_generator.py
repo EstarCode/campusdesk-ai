@@ -225,7 +225,7 @@ _PIDGIN_PASSAGE_SUMMARIES: Dict[str, str] = {
 
 
 def select_default_generator_model() -> str:
-    env_override = os.getenv("CAMPUSDESK_GEN_MODEL")
+    env_override = os.getenv("CAMPUSMIND_GEN_MODEL") or os.getenv("CAMPUSDESK_GEN_MODEL")
     if env_override:
         return env_override
     return GENERATOR_COLAB_MODEL_ID if torch.cuda.is_available() else GENERATOR_STRONG_MODEL_ID
@@ -509,7 +509,7 @@ class VerifiedResponseGenerator:
         )
 
 
-SYSTEM_PROMPT = """You are CampusDesk AI for Zaria Institute of Technology (ZIT) Student Bursary Office.
+SYSTEM_PROMPT = """You are CampusMind AI for Zaria Institute of Technology (ZIT) Student Bursary Office.
 
 STRICT RULES:
 1. Rely ONLY on the Evidence Passages, Amendment Notes, and Pre-Verified Policy Checks. Never guess.
@@ -686,7 +686,12 @@ _GENERATOR_CACHE: Dict[str, object] = {}
 
 
 def resolve_response_mode(response_mode: Optional[str] = None) -> str:
-    mode = (response_mode or os.getenv("CAMPUSDESK_RESPONSE_MODE") or DEFAULT_RESPONSE_MODE).strip().lower()
+    mode = (
+        response_mode
+        or os.getenv("CAMPUSMIND_RESPONSE_MODE")
+        or os.getenv("CAMPUSDESK_RESPONSE_MODE")
+        or DEFAULT_RESPONSE_MODE
+    ).strip().lower()
     if mode not in RESPONSE_MODES:
         valid = ", ".join(sorted(RESPONSE_MODES))
         raise ValueError(f"Unknown response mode '{mode}'. Use one of: {valid}.")
