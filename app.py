@@ -2,7 +2,8 @@
 
 import json
 import logging
-from typing import Tuple
+import os
+from typing import Optional, Tuple
 
 import gradio as gr
 
@@ -202,15 +203,27 @@ def build_demo() -> gr.Blocks:
     return demo
 
 
+def resolve_server_binding(
+    server_name: Optional[str] = None,
+    server_port: Optional[int] = None,
+) -> Tuple[str, int]:
+    """Resolve host and port for local runs, Hugging Face Spaces, and cloud containers."""
+    is_hosted = bool(os.getenv("SPACE_ID") or os.getenv("PORT"))
+    host = server_name or os.getenv("GRADIO_SERVER_NAME") or ("0.0.0.0" if is_hosted else "127.0.0.1")
+    port = server_port or int(os.getenv("PORT") or os.getenv("GRADIO_SERVER_PORT") or "7860")
+    return host, port
+
+
 def launch_demo(
     share: bool = False,
-    server_name: str = "127.0.0.1",
-    server_port: int = 7860,
+    server_name: Optional[str] = None,
+    server_port: Optional[int] = None,
 ) -> None:
     """Queue and launch the Gradio CampusDesk AI web application."""
+    host, port = resolve_server_binding(server_name=server_name, server_port=server_port)
     demo = build_demo()
     demo.queue(default_concurrency_limit=1, max_size=8)
-    demo.launch(share=share, server_name=server_name, server_port=server_port)
+    demo.launch(share=share, server_name=host, server_port=port)
 
 
 if __name__ == "__main__":

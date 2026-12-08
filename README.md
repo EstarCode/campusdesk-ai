@@ -1,4 +1,11 @@
 ---
+title: CampusDesk AI
+emoji: 🎓
+colorFrom: green
+colorTo: blue
+sdk: gradio
+app_file: app.py
+pinned: false
 language:
   - en
   - pcm
@@ -125,12 +132,17 @@ Open `http://127.0.0.1:7860` in your browser.
 - **Experimental LLM Mode (`CAMPUSDESK_RESPONSE_MODE=llm` or Gradio Diagnostic Accordion):** Uses `Qwen/Qwen2.5-1.5B-Instruct` (CPU) or `Qwen/Qwen2.5-3B-Instruct` (CUDA GPU) guided by pre-verified policy constraints and citation validation.
 - **Offline Cache Default:** Models load from local Hugging Face cache (`local_files_only=True`). Set `CAMPUSDESK_ALLOW_MODEL_DOWNLOADS=1` once when preparing a fresh machine.
 
-### 3. Single Google Colab Workflow
+### 3. Deployment (Hugging Face Spaces / Docker / Cloud)
+- **Hugging Face Spaces:** Push this repository (with Git LFS enabled for `model.safetensors`, indexes, PDFs, and WAV fixtures) to a Gradio Space (`sdk: gradio`, `app_file: app.py` are configured above). Spaces sets `SPACE_ID`, which automatically binds `0.0.0.0` and enables model downloads for `intfloat/multilingual-e5-small` and `openai/whisper-small`.
+- **Docker / Render / Cloud Hosts:** Start with `python app.py` and set `CAMPUSDESK_ALLOW_MODEL_DOWNLOADS=1`; `PORT` and `0.0.0.0` host binding are detected automatically.
+- **Hardware Footprint:** Default `verified` mode runs comfortably on CPU (~2.5 GB RAM); optional `llm` mode (`Qwen/Qwen2.5-1.5B-Instruct` or `3B`) recommends GPU acceleration.
+
+### 4. Single Google Colab Workflow
 Upload or open [`notebooks/CampusDesk_AI_Colab.ipynb`](notebooks/CampusDesk_AI_Colab.ipynb) directly in **Google Colab**:
 - Auto-clones `https://huggingface.co/Estarcode/campusdesk-ai` when run on Colab
 - Runs dataset verification, classifier comparison (`RETRAIN_MODELS=True` optional), worked acceptance & edge-case tests, voice privacy check, metric recomputation, and optionally launches a shareable Gradio UI (`LAUNCH_DEMO=True`)
 
-### 4. Loading the Saved Fine-Tuned Classifier Programmatically
+### 5. Loading the Saved Fine-Tuned Classifier Programmatically
 ```python
 from src.classification.classifier import EncoderIntentClassifier
 

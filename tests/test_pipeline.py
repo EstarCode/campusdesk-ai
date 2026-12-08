@@ -37,6 +37,37 @@ def test_dotenv_loader_and_empty_reranker(tmp_path: Path, monkeypatch):
     assert rerank_passages([], [], []) == []
 
 
+def test_deployment_server_binding_and_hf_space_downloads(monkeypatch):
+    import importlib
+    import app as app_mod
+    import src.config as cfg_mod
+
+    monkeypatch.delenv("SPACE_ID", raising=False)
+    monkeypatch.delenv("PORT", raising=False)
+    monkeypatch.delenv("GRADIO_SERVER_NAME", raising=False)
+    monkeypatch.delenv("GRADIO_SERVER_PORT", raising=False)
+    assert app_mod.resolve_server_binding() == ("127.0.0.1", 7860)
+
+    monkeypatch.setenv("PORT", "8080")
+    assert app_mod.resolve_server_binding() == ("0.0.0.0", 8080)
+
+    monkeypatch.delenv("PORT", raising=False)
+    monkeypatch.setenv("SPACE_ID", "Estarcode/campusdesk-ai")
+    assert app_mod.resolve_server_binding() == ("0.0.0.0", 7860)
+
+    monkeypatch.delenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS", raising=False)
+    importlib.reload(cfg_mod)
+    assert cfg_mod.ALLOW_MODEL_DOWNLOADS is True
+
+    monkeypatch.setenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS", "0")
+    importlib.reload(cfg_mod)
+    assert cfg_mod.ALLOW_MODEL_DOWNLOADS is False
+
+    monkeypatch.delenv("SPACE_ID", raising=False)
+    monkeypatch.delenv("CAMPUSDESK_ALLOW_MODEL_DOWNLOADS", raising=False)
+    importlib.reload(cfg_mod)
+
+
 def test_heldout_pair_distribution():
     pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
     assert len(pairs) == 12
