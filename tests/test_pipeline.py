@@ -95,6 +95,17 @@ def test_chat_ui_submit_example_and_clear():
     clr_hist, clr_comp, clr_notice = handle_clear()
     assert clr_hist == [] and clr_comp == {"text": "", "files": []} and clr_notice["visible"] is False
 
+    auto_hist, _, _ = handle_chat_submit(
+        {"text": "How much is the online bursary application processing fee?", "files": []},
+        [],
+        "Auto",
+        "encoder",
+        "verified",
+    )
+    assert len(auto_hist) == 3
+    assert "N09-R01" in auto_hist[1]["metadata"]["title"]
+    assert "Free" in auto_hist[2]["content"] or "NGN 0" in auto_hist[2]["content"]
+
 
 def test_heldout_pair_distribution():
     pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))

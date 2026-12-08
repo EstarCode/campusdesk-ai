@@ -6,9 +6,13 @@ import gradio as gr
 
 from src.config import DEFAULT_DEPLOYED_CLASSIFIER, DEFAULT_RESPONSE_MODE, LANGUAGE_CHOICES
 from src.pipeline.orchestrator import answer_question
+from src.pipeline.query_planner import detect_language_hint
 from src.speech.transcription import get_transcriber
 
 logger = logging.getLogger(__name__)
+
+APP_TITLE = "CampusDesk AI"
+LANGUAGE_MODE_CHOICES = ["Auto", *LANGUAGE_CHOICES]
 
 APP_THEME = gr.themes.Base(
     primary_hue="slate",
@@ -18,9 +22,9 @@ APP_THEME = gr.themes.Base(
 
 APP_CSS = """
 .gradio-container {
-    max-width: 820px !important;
+    max-width: 780px !important;
     margin: 0 auto !important;
-    padding: 0.65rem 1.25rem 1rem 1.25rem !important;
+    padding: 0.5rem 1.25rem 0.9rem 1.25rem !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 footer {
@@ -31,7 +35,7 @@ footer {
     align-items: center !important;
     flex-wrap: nowrap !important;
     gap: 0.5rem !important;
-    padding: 0.2rem 0 0.55rem 0 !important;
+    padding: 0.25rem 0 0.5rem 0 !important;
     flex-grow: 0 !important;
 }
 #cd-brand {
@@ -40,20 +44,19 @@ footer {
     width: auto !important;
 }
 .cd-title {
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--body-text-color);
 }
 #cd-lang {
     flex: 0 0 auto !important;
-    width: 160px !important;
-    min-width: 150px !important;
-    max-width: 170px !important;
+    width: 148px !important;
+    min-width: 138px !important;
+    max-width: 165px !important;
     background: transparent !important;
 }
-#cd-lang .wrap-inner,
-#cd-lang input {
+#cd-lang .wrap {
     border-radius: 999px !important;
     font-size: 0.84rem !important;
 }
@@ -73,50 +76,101 @@ footer {
 }
 #cd-chat .bubble-wrap {
     background: transparent !important;
-    padding: 0.25rem 0.15rem !important;
+    padding: 0.25rem 0 !important;
 }
-#cd-chat .message.bot {
+#cd-chat .bubble.bot-row {
+    max-width: 100% !important;
+}
+#cd-chat .user-row.bubble {
+    max-width: 80% !important;
+}
+#cd-chat .bot,
+#cd-chat .bot .message-bubble-border {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
-    padding: 0.25rem 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
     font-size: 0.96rem !important;
     line-height: 1.65 !important;
 }
-#cd-chat .message.user {
-    border-radius: 18px !important;
-    padding: 0.65rem 1rem !important;
+#cd-chat .user {
+    border-radius: 20px !important;
+    border: none !important;
+    padding: 0.65rem 1.05rem !important;
     font-size: 0.95rem !important;
     line-height: 1.55 !important;
 }
+#cd-chat .examples {
+    padding: 0.75rem 0 0 0 !important;
+    gap: 0.55rem !important;
+    max-width: 640px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+#cd-chat .example {
+    padding: 0.72rem 0.95rem !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--border-color-primary) !important;
+    background: var(--background-fill-secondary) !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    box-shadow: none !important;
+}
+#cd-chat .example-icons-grid {
+    display: none !important;
+}
+#cd-chat .example-text-content {
+    margin-top: 0 !important;
+}
+#cd-chat .example-text {
+    font-size: 0.88rem !important;
+    line-height: 1.35 !important;
+}
 .cd-empty {
     text-align: center;
-    padding: 2.5rem 1rem 1.25rem 1rem;
+    padding: 2.25rem 1rem 0.5rem 1rem;
 }
 .cd-empty h2 {
-    margin: 0 0 0.45rem 0;
-    font-size: 1.55rem;
+    margin: 0;
+    font-size: 1.6rem;
     font-weight: 600;
     letter-spacing: -0.025em;
-}
-.cd-empty p {
-    margin: 0 auto;
-    max-width: 460px;
-    font-size: 0.93rem;
-    opacity: 0.72;
-    line-height: 1.5;
 }
 #cd-composer {
     border-radius: 24px !important;
     border: 1px solid var(--border-color-primary) !important;
-    background: var(--background-fill-secondary) !important;
+    background: var(--block-background-fill) !important;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-    padding: 0.3rem 0.4rem !important;
+    padding: 0.25rem 0.45rem !important;
     margin-top: 0.35rem !important;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 #cd-composer:focus-within {
-    box-shadow: 0 6px 26px rgba(0, 0, 0, 0.09) !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.09) !important;
+}
+#cd-composer .full-container {
+    padding: 0.15rem 0.2rem !important;
+    border: none !important;
+}
+#cd-composer .input-wrapper {
+    background: transparent !important;
+    padding: 0.15rem 0.25rem !important;
+}
+#cd-composer .input-row {
+    align-items: center !important;
+}
+#cd-composer .microphone-button,
+#cd-composer .icon-button,
+#cd-composer .submit-button,
+#cd-composer .stop-button {
+    border-radius: 999px !important;
+}
+#cd-composer .submit-button {
+    background: var(--button-primary-background-fill) !important;
+    color: var(--button-primary-text-color) !important;
+}
+#cd-composer .submit-button:hover:not(:disabled) {
+    background: var(--button-primary-background-fill-hover) !important;
 }
 #cd-asr {
     font-size: 0.78rem !important;
@@ -125,24 +179,19 @@ footer {
 }
 """
 
-CHAT_PLACEHOLDER = (
-    "<div class='cd-empty'>"
-    "<h2>CampusDesk AI</h2>"
-    "<p>Ask about ZIT bursary deadlines, eligibility, or required documents by text or voice.</p>"
-    "</div>"
-)
+UI_EMPTY_PLACEHOLDER = "<div class='cd-empty'><h2>How can I help?</h2></div>"
 
-CHAT_EXAMPLES = [
+STARTER_PROMPTS = [
     {
-        "display_text": "Deadline & documents (Pidgin)",
+        "display_text": "Deadline & documents",
         "text": "I fit still apply on 12 June 2026? Which paper I need carry?",
     },
     {
-        "display_text": "300L Engineering CGPA check",
+        "display_text": "300-level CGPA eligibility",
         "text": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no outside scholarship. Am I eligible?",
     },
     {
-        "display_text": "Lost ID fee & papers (Pidgin)",
+        "display_text": "Lost ID fee & papers",
         "text": "If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement, and which other compulsory papers I need?",
     },
     {
@@ -152,9 +201,17 @@ CHAT_EXAMPLES = [
 ]
 
 
+def _resolve_reply_language(query: str, reply_language: str) -> str:
+    if reply_language in LANGUAGE_CHOICES:
+        return reply_language
+    return detect_language_hint(query)
+
+
 def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
     transcriber = get_transcriber()
-    transcript, status_msg, _ = transcriber.transcribe(audio_filepath, delete_after=True)
+    transcript, status_msg, had_error = transcriber.transcribe(audio_filepath, delete_after=True)
+    if not had_error and transcript:
+        return transcript, "Voice transcribed — review or press Enter to send."
     return transcript, status_msg
 
 
@@ -170,7 +227,7 @@ def _format_answer_markdown(resp) -> str:
     return "\n".join(lines)
 
 
-def _format_trace_markdown(resp) -> str:
+def _format_sources_markdown(resp) -> str:
     cited = set(resp.grounded.cited_passage_ids)
     passages = [rp for rp in resp.top_passages if rp.passage.passage_id in cited] or resp.top_passages[:2]
     lines: List[str] = []
@@ -182,7 +239,7 @@ def _format_trace_markdown(resp) -> str:
             f"> {p.text}\n"
         )
     if resp.amendment_notes:
-        lines.append("**Policy updates**")
+        lines.append("**Updates**")
         lines.extend(f"- {note}" for note in resp.amendment_notes)
     return "\n".join(lines)
 
@@ -195,18 +252,25 @@ def _extract_audio_path(file_item: Any) -> Optional[str]:
     return getattr(file_item, "path", None)
 
 
-def handle_composer_audio(payload: Optional[Dict[str, Any]]):
+def handle_composer_audio(
+    payload: Optional[Dict[str, Any]],
+    voice_cache: Optional[Dict[str, str]] = None,
+):
     if not payload or not payload.get("files"):
-        return gr.skip(), gr.skip()
+        return gr.skip(), gr.skip(), gr.skip()
     audio_path = _extract_audio_path(payload["files"][0])
     if not audio_path:
-        return gr.skip(), gr.skip()
+        return gr.skip(), gr.skip(), gr.skip()
     transcript, status_msg = handle_transcribe(audio_path)
     existing_text = (payload.get("text") or "").strip()
     merged = f"{existing_text} {transcript}".strip() if existing_text and transcript else (transcript or existing_text)
+    updated_cache = dict(voice_cache or {})
+    if transcript:
+        updated_cache[audio_path] = transcript
     return (
         gr.update(value={"text": merged, "files": []}),
         gr.update(value=f"*{status_msg}*", visible=bool(status_msg)),
+        updated_cache,
     )
 
 
@@ -219,10 +283,11 @@ def _append_turn(
 ) -> List[Dict[str, Any]]:
     messages = list(history or [])
     messages.append({"role": "user", "content": query})
+    resolved_language = _resolve_reply_language(query, reply_language)
     try:
         resp = answer_question(
             query=query,
-            reply_language=reply_language,
+            reply_language=resolved_language,
             classifier_choice=classifier_choice,
             response_mode=response_mode,
         )
@@ -230,7 +295,7 @@ def _append_turn(
         messages.append(
             {
                 "role": "assistant",
-                "content": _format_trace_markdown(resp),
+                "content": _format_sources_markdown(resp),
                 "metadata": {
                     "title": f"Sources · {cited_label}",
                     "duration": round(resp.total_latency_ms / 1000.0, 2),
@@ -256,6 +321,7 @@ def handle_chat_submit(
     reply_language: str,
     classifier_choice: str = DEFAULT_DEPLOYED_CLASSIFIER,
     response_mode: str = DEFAULT_RESPONSE_MODE,
+    voice_cache: Optional[Dict[str, str]] = None,
 ):
     if isinstance(payload, dict):
         text_part = (payload.get("text") or "").strip()
@@ -263,14 +329,19 @@ def handle_chat_submit(
         if files:
             audio_path = _extract_audio_path(files[0])
             if audio_path:
-                transcript, status_msg = handle_transcribe(audio_path)
+                cached = (voice_cache or {}).get(audio_path, "")
+                if cached:
+                    transcript, status_msg = cached, ""
+                else:
+                    transcript, status_msg = handle_transcribe(audio_path)
                 if not transcript:
                     return (
                         list(history or []),
                         {"text": text_part, "files": []},
                         gr.update(value=f"*{status_msg}*", visible=True),
                     )
-                text_part = f"{text_part} {transcript}".strip() if text_part else transcript
+                if transcript not in text_part:
+                    text_part = f"{text_part} {transcript}".strip() if text_part else transcript
     else:
         text_part = (payload or "").strip()
 
@@ -304,20 +375,22 @@ def handle_clear():
 
 
 def build_demo() -> gr.Blocks:
-    with gr.Blocks(title="CampusDesk AI", fill_height=True) as demo:
+    with gr.Blocks(title=APP_TITLE, fill_height=True) as demo:
         clf_state = gr.State(value=DEFAULT_DEPLOYED_CLASSIFIER)
         mode_state = gr.State(value=DEFAULT_RESPONSE_MODE)
+        voice_cache_state = gr.State(value={})
 
         with gr.Row(elem_id="cd-topbar"):
-            gr.HTML("<span class='cd-title'>CampusDesk AI</span>", elem_id="cd-brand")
+            gr.HTML(f"<span class='cd-title'>{APP_TITLE}</span>", elem_id="cd-brand")
             reply_lang = gr.Dropdown(
-                choices=LANGUAGE_CHOICES,
-                value="Nigerian Pidgin",
+                choices=LANGUAGE_MODE_CHOICES,
+                value="Auto",
+                filterable=False,
                 show_label=False,
                 container=False,
                 interactive=True,
                 scale=0,
-                min_width=155,
+                min_width=140,
                 elem_id="cd-lang",
             )
             clear_btn = gr.Button(
@@ -325,14 +398,14 @@ def build_demo() -> gr.Blocks:
                 variant="secondary",
                 size="sm",
                 scale=0,
-                min_width=90,
+                min_width=88,
                 elem_id="cd-clear",
             )
 
         chatbot = gr.Chatbot(
             value=[],
-            placeholder=CHAT_PLACEHOLDER,
-            examples=CHAT_EXAMPLES,
+            placeholder=UI_EMPTY_PLACEHOLDER,
+            examples=STARTER_PROMPTS,
             container=False,
             scale=1,
             height="68vh",
@@ -351,7 +424,7 @@ def build_demo() -> gr.Blocks:
             file_count="single",
             lines=1,
             max_lines=6,
-            placeholder="Ask anything or record a voice note...",
+            placeholder="Ask anything...",
             show_label=False,
             submit_btn=True,
             elem_id="cd-composer",
@@ -360,15 +433,20 @@ def build_demo() -> gr.Blocks:
 
         composer.change(
             fn=handle_composer_audio,
-            inputs=[composer],
-            outputs=[composer, asr_notice],
+            inputs=[composer, voice_cache_state],
+            outputs=[composer, asr_notice, voice_cache_state],
             api_name=False,
         )
         composer.submit(
             fn=handle_chat_submit,
-            inputs=[composer, chatbot, reply_lang, clf_state, mode_state],
+            inputs=[composer, chatbot, reply_lang, clf_state, mode_state, voice_cache_state],
             outputs=[chatbot, composer, asr_notice],
             api_name="handle_chat_submit",
+        ).then(
+            fn=lambda: {},
+            inputs=None,
+            outputs=[voice_cache_state],
+            api_name=False,
         )
         chatbot.example_select(
             fn=handle_example_select,
@@ -380,6 +458,11 @@ def build_demo() -> gr.Blocks:
             fn=handle_clear,
             inputs=None,
             outputs=[chatbot, composer, asr_notice],
+            api_name=False,
+        ).then(
+            fn=lambda: {},
+            inputs=None,
+            outputs=[voice_cache_state],
             api_name=False,
         )
     return demo
