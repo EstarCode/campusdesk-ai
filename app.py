@@ -5,7 +5,13 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import gradio as gr
 
-from src.config import DEFAULT_DEPLOYED_CLASSIFIER, DEFAULT_RESPONSE_MODE, LANGUAGE_CHOICES
+from src.config import (
+    DEFAULT_DEPLOYED_CLASSIFIER,
+    DEFAULT_RESPONSE_MODE,
+    LANGUAGE_CHOICES,
+    TRANSLATION_LANGUAGE_CHOICES,
+    get_hf_token,
+)
 from src.pipeline.orchestrator import answer_question
 from src.pipeline.query_planner import detect_language_hint
 from src.speech.transcription import get_transcriber
@@ -225,8 +231,14 @@ STARTER_PROMPTS = [
 _STARTER_BY_DISPLAY = {item["display_text"]: item["text"] for item in STARTER_PROMPTS}
 
 
+def available_language_choices() -> List[str]:
+    if get_hf_token():
+        return [*LANGUAGE_MODE_CHOICES, *TRANSLATION_LANGUAGE_CHOICES]
+    return list(LANGUAGE_MODE_CHOICES)
+
+
 def _resolve_reply_language(query: str, reply_language: str) -> str:
-    if reply_language in LANGUAGE_CHOICES:
+    if reply_language in LANGUAGE_CHOICES or reply_language in TRANSLATION_LANGUAGE_CHOICES:
         return reply_language
     return detect_language_hint(query)
 
@@ -417,7 +429,7 @@ def build_demo() -> gr.Blocks:
         with gr.Row(elem_id="cd-topbar"):
             gr.HTML(f"<span class='cd-title'>{APP_TITLE}</span>", elem_id="cd-brand")
             reply_lang = gr.Dropdown(
-                choices=LANGUAGE_MODE_CHOICES,
+                choices=available_language_choices(),
                 value="Auto",
                 filterable=False,
                 show_label=False,

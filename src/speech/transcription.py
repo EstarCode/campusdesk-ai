@@ -9,7 +9,15 @@ import torch
 from scipy.signal import resample_poly
 from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
 
-from src.config import ALLOW_MODEL_DOWNLOADS, ASR_FALLBACK_MODEL_ID, ASR_MODEL_ID
+from src.config import (
+    ALLOW_MODEL_DOWNLOADS,
+    ASR_FALLBACK_MODEL_ID,
+    ASR_MODEL_ID,
+    HF_INFERENCE_ASR_MODEL_ID,
+    get_hf_token,
+    is_hf_asr_enabled,
+)
+from src.generation.hf_client import transcribe_audio_hf
 
 logger = logging.getLogger(__name__)
 
@@ -17,17 +25,27 @@ logger = logging.getLogger(__name__)
 class SpeechTranscriber:
     def __init__(self, model_id: str = ASR_MODEL_ID):
         self.model_id = model_id
+        self.hf_model_id = HF_INFERENCE_ASR_MODEL_ID
+        self.use_hf_api = is_hf_asr_enabled()
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.dtype = torch.float16 if self.device == "cuda" else torch.float32
-        local_only = not ALLOW_MODEL_DOWNLOADS
+        self.processor = None
+        self.model = None
+        self.asr_pipe = None
+        if not self.use_hf_api:
+            self._ensure_local_pipe()
 
+    def _ensure_local_pipe(self):
+        if self.asr_pipe is not None:
+            return self.asr_pipe
+        local_only = not ALLOW_MODEL_DOWNLOADS
         try:
-            self.processor = AutoProcessor.from_pretrained(model_id, local_files_only=local_only)
+            self.processor = AutoProcessor.from_pretrained(self.model_id, local_files_only=local_only)
             self.model = AutoModelForSpeechSeq2Seq.from_pretrained(
-                model_id, dtype=self.dtype, local_files_only=local_only
+                self.model_id, dtype=self.dtype, local_files_only=local_only
             ).to(self.device)
         except Exception:
-            logger.warning("Falling back from %s to %s for Whisper ASR.", model_id, ASR_FALLBACK_MODEL_ID)
+            logger.warning("Falling back from %s to %s for Whisper ASR.", self.model_id, ASR_FALLBACK_MODEL_ID)
             self.model_id = ASR_FALLBACK_MODEL_ID
             self.processor = AutoProcessor.from_pretrained(
                 self.model_id, local_files_only=local_only
@@ -43,6 +61,7 @@ class SpeechTranscriber:
             feature_extractor=self.processor.feature_extractor,
             device=0 if self.device == "cuda" else -1,
         )
+        return self.asr_pipe
 
     @staticmethod
     def load_audio_16k(audio_path: Path) -> Tuple[np.ndarray, int]:
@@ -90,7 +109,18 @@ class SpeechTranscriber:
                     True,
                 )
 
-            result = self.asr_pipe(
+            hf_model_id = getattr(self, "hf_model_id", self.model_id)
+            if getattr(self, "use_hf_api", False) and get_hf_token():
+                remote_transcript = transcribe_audio_hf(str(path_obj), model_id=hf_model_id)
+                if remote_transcript:
+                    return (
+                        remote_transcript,
+                        f"Transcribed ({duration_s:.1f}s) via Hugging Face ASR ({hf_model_id}).",
+                        False,
+                    )
+
+            asr_pipe = getattr(self, "asr_pipe", None) or self._ensure_local_pipe()
+            result = asr_pipe(
                 {"array": audio_array, "sampling_rate": sr},
                 generate_kwargs={"task": "transcribe", "language": "en"},
             )

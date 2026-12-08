@@ -3,12 +3,46 @@ from typing import Optional
 
 from src.amendments.resolver import resolve_amendments
 from src.classification.classifier import get_classifier
-from src.config import DEFAULT_DEPLOYED_CLASSIFIER, TOP_K_PASSAGES
-from src.generation.answer_generator import get_generator
+from src.config import (
+    DEFAULT_DEPLOYED_CLASSIFIER,
+    TOP_K_PASSAGES,
+    TRANSLATION_LANGUAGE_CHOICES,
+    get_hf_token,
+)
+from src.generation.answer_generator import HFInferenceGenerator, get_generator
+from src.generation.hf_client import translate_text_hf
 from src.grounding.citation_validator import validate_and_clean_citations
 from src.pipeline.query_planner import plan_query
 from src.retrieval.retriever import get_retriever
-from src.schemas import AssistantResponse, ReplyLanguage
+from src.schemas import AssistantResponse, GroundedAnswer, ReplyLanguage
+
+
+def _localize_grounded_answer(
+    grounded: GroundedAnswer,
+    target_language: ReplyLanguage,
+) -> GroundedAnswer:
+    if target_language not in TRANSLATION_LANGUAGE_CHOICES or not get_hf_token():
+        return grounded
+    translated_ans = translate_text_hf(grounded.answer, target_language, preserve_citations=True)
+    if not translated_ans:
+        return grounded
+    translated_steps = []
+    for step in grounded.next_steps:
+        t_step = translate_text_hf(step, target_language, preserve_citations=True)
+        translated_steps.append(t_step or step)
+    translated_missing = grounded.missing_information
+    if grounded.missing_information and grounded.missing_information.lower() != "none":
+        t_miss = translate_text_hf(grounded.missing_information, target_language, preserve_citations=False)
+        if t_miss:
+            translated_missing = t_miss
+    return grounded.model_copy(
+        update={
+            "answer": translated_ans,
+            "next_steps": translated_steps,
+            "missing_information": translated_missing,
+            "reply_language": target_language,
+        }
+    )
 
 
 def answer_question(
@@ -22,13 +56,28 @@ def answer_question(
 ) -> AssistantResponse:
     total_start = time.perf_counter()
 
-    qplan = plan_query(query, use_subquery_fusion=use_subquery_fusion)
+    orig_plan = plan_query(query, use_subquery_fusion=use_subquery_fusion)
+    is_extra_lang = reply_language in TRANSLATION_LANGUAGE_CHOICES
+    has_token = bool(get_hf_token())
+
+    working_query = orig_plan.original_query
+    if is_extra_lang and has_token:
+        translated_q = translate_text_hf(orig_plan.original_query, "English", preserve_citations=False)
+        if translated_q:
+            working_query = translated_q
+
+    retrieval_plan = (
+        orig_plan
+        if working_query == orig_plan.original_query
+        else plan_query(working_query, use_subquery_fusion=use_subquery_fusion)
+    )
+
     classifier = get_classifier(classifier_choice)
-    intent_pred = classifier.predict(qplan.original_query)
+    intent_pred = classifier.predict(retrieval_plan.original_query)
 
     retriever = get_retriever()
     top_passages = retriever.retrieve(
-        subqueries=qplan.subqueries,
+        subqueries=retrieval_plan.subqueries,
         predicted_intent=intent_pred.label,
         top_k=TOP_K_PASSAGES,
         intent_bonus_weight=intent_bonus_weight,
@@ -37,20 +86,30 @@ def answer_question(
     amendment_notes = resolve_amendments(top_passages)
 
     generator = get_generator(generator_model_id, response_mode=response_mode)
+    gen_lang: ReplyLanguage = (
+        reply_language
+        if (isinstance(generator, HFInferenceGenerator) and has_token)
+        else ("Nigerian Pidgin" if reply_language == "Nigerian Pidgin" else "English")
+    )
     raw_grounded = generator.generate(
-        query=qplan.original_query,
-        reply_language=reply_language,
+        query=retrieval_plan.original_query,
+        reply_language=gen_lang,
         top_passages=top_passages,
         amendment_notes=amendment_notes,
-        subqueries=qplan.subqueries,
+        subqueries=retrieval_plan.subqueries,
     )
+    if is_extra_lang and has_token and raw_grounded.raw_model_output == raw_grounded.answer:
+        raw_grounded = _localize_grounded_answer(raw_grounded, reply_language)
+    elif is_extra_lang and raw_grounded.reply_language != reply_language:
+        raw_grounded = raw_grounded.model_copy(update={"reply_language": reply_language})
+
     validated = validate_and_clean_citations(raw_grounded, top_passages)
 
     total_ms = (time.perf_counter() - total_start) * 1000.0
     return AssistantResponse(
-        query=qplan.original_query,
+        query=orig_plan.original_query,
         reply_language=reply_language,
-        query_plan=qplan,
+        query_plan=orig_plan,
         intent=intent_pred,
         top_passages=top_passages,
         amendment_notes=amendment_notes,

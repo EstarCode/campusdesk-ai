@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 
 IntentLabel = Literal["deadlines", "eligibility", "required_documents", "fees"]
-ReplyLanguage = Literal["English", "Nigerian Pidgin"]
+ReplyLanguage = Literal["English", "Nigerian Pidgin", "Hausa", "Yoruba", "Igbo", "French"]
 
 
 class PassageRecord(BaseModel):

@@ -13,8 +13,11 @@ from src.config import (
     DEFAULT_RESPONSE_MODE,
     GENERATOR_COLAB_MODEL_ID,
     GENERATOR_STRONG_MODEL_ID,
+    HF_INFERENCE_GEN_MODEL_ID,
     RESPONSE_MODES,
+    is_hf_inference_enabled,
 )
+from src.generation.hf_client import chat_complete_hf
 from src.schemas import GroundedAnswer, ReplyLanguage, RetrievedPassage
 
 PASSAGE_ID_RE = re.compile(r"N\d{2}-[PR]\d{2}")
@@ -517,7 +520,7 @@ STRICT RULES:
 3. Honor Pre-Verified Policy Checks for dates, CGPA eligibility, parent bank rejections, and missing-topic gaps.
 4. Preserve all dates, CGPAs, levels, and Naira figures verbatim.
 5. If UNCOVERED_CLAUSES are listed, state clearly that the notices do not cover them in "answer" and "missing_information"; if no clause is covered, set "cited_passage_ids": [] and "next_steps": [].
-6. Write "answer" and "next_steps" strictly in the Requested Reply Language (natural English or natural Nigerian Pidgin).
+6. Write "answer", "next_steps", and "missing_information" strictly in the Requested Reply Language.
 
 Return ONLY one valid JSON object:
 {
@@ -528,24 +531,10 @@ Return ONLY one valid JSON object:
 }"""
 
 
-class GroundedGenerator:
-    def __init__(self, model_id: Optional[str] = None):
-        self.model_id = model_id or select_default_generator_model()
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        dtype = torch.float16 if self.device == "cuda" else torch.bfloat16
-        local_only = not ALLOW_MODEL_DOWNLOADS
+class _GroundedLLMBase:
+    def __init__(self, model_id: str):
+        self.model_id = model_id
         self._verified_fallback = VerifiedResponseGenerator()
-        self.tokenizer = AutoTokenizer.from_pretrained(self.model_id, local_files_only=local_only)
-        self.model = AutoModelForCausalLM.from_pretrained(
-            self.model_id,
-            dtype=dtype,
-            low_cpu_mem_usage=True,
-            device_map="auto" if self.device == "cuda" else None,
-            local_files_only=local_only,
-        )
-        if self.device == "cpu":
-            self.model = self.model.to("cpu")
-        self.model.eval()
 
     @staticmethod
     def build_evidence_block(
@@ -611,6 +600,129 @@ class GroundedGenerator:
             update={"latency_ms": round((time.perf_counter() - start_time) * 1000.0, 2)}
         )
 
+    def _prepare_prompt_context(
+        self,
+        query: str,
+        reply_language: ReplyLanguage,
+        top_passages: List[RetrievedPassage],
+        amendment_notes: List[str],
+        subqueries: Optional[Sequence[str]],
+    ):
+        effective = filter_superseded_passages(top_passages, query=query)
+        checks = analyze_policy_constraints(query, effective, all_passages=top_passages)
+        covered, uncovered = detect_uncovered_clauses(subqueries or [query], effective, checks=checks)
+        if not covered:
+            return None, None, None, None
+        evidence_block = self.build_evidence_block(effective, amendment_notes, checks, uncovered)
+        valid_ids = {rp.passage.passage_id for rp in effective}
+        user_prompt = (
+            f"Requested Reply Language: {reply_language}\n"
+            f"Student Question: {query}\n\n"
+            f"EVIDENCE:\n{evidence_block}\n\n"
+            f"Produce the JSON response in {reply_language}:"
+        )
+        return user_prompt, valid_ids, uncovered, effective
+
+    def _finalize_raw_output(
+        self,
+        start_time: float,
+        raw_output: Optional[str],
+        valid_ids: Set[str],
+        uncovered: Sequence[str],
+        query: str,
+        reply_language: ReplyLanguage,
+        top_passages: List[RetrievedPassage],
+        amendment_notes: List[str],
+        subqueries: Optional[Sequence[str]],
+    ) -> GroundedAnswer:
+        if not raw_output:
+            return self._timed_fallback(
+                start_time, query, reply_language, top_passages, amendment_notes, subqueries
+            )
+        answer_text, next_steps, missing_info, cited = self._parse_model_output(raw_output, valid_ids)
+        all_inline_ids = extract_passage_ids(answer_text)
+        inline_cited = [cid for cid in all_inline_ids if cid in valid_ids]
+        has_hallucinated_citation = any(cid not in valid_ids for cid in all_inline_ids)
+        missing_unacknowledged = bool(uncovered) and missing_info.lower() in {"", "none", "n/a"}
+        answer_tokens = set(re.findall(r"[a-z]+", answer_text.lower()))
+        language_mismatch = reply_language == "Nigerian Pidgin" and len(answer_tokens & _PIDGIN_OUTPUT_MARKERS) < 2
+        if not inline_cited or has_hallucinated_citation or missing_unacknowledged or language_mismatch:
+            return self._timed_fallback(
+                start_time, query, reply_language, top_passages, amendment_notes, subqueries
+            )
+        elapsed = (time.perf_counter() - start_time) * 1000.0
+        return GroundedAnswer(
+            answer=answer_text,
+            next_steps=next_steps,
+            missing_information=missing_info,
+            cited_passage_ids=cited,
+            reply_language=reply_language,
+            raw_model_output=raw_output,
+            latency_ms=round(elapsed, 2),
+        )
+
+
+class HFInferenceGenerator(_GroundedLLMBase):
+    def __init__(self, model_id: Optional[str] = None):
+        super().__init__(model_id or HF_INFERENCE_GEN_MODEL_ID)
+
+    def generate(
+        self,
+        query: str,
+        reply_language: ReplyLanguage,
+        top_passages: List[RetrievedPassage],
+        amendment_notes: List[str],
+        subqueries: Optional[Sequence[str]] = None,
+        max_new_tokens: int = 380,
+    ) -> GroundedAnswer:
+        start = time.perf_counter()
+        user_prompt, valid_ids, uncovered, _ = self._prepare_prompt_context(
+            query, reply_language, top_passages, amendment_notes, subqueries
+        )
+        if user_prompt is None:
+            return self._timed_fallback(
+                start, query, reply_language, top_passages, amendment_notes, subqueries
+            )
+        raw_output = chat_complete_hf(
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_prompt},
+            ],
+            model_id=self.model_id,
+            max_tokens=max_new_tokens,
+            temperature=0.0,
+        )
+        return self._finalize_raw_output(
+            start,
+            raw_output,
+            valid_ids,
+            uncovered,
+            query,
+            reply_language,
+            top_passages,
+            amendment_notes,
+            subqueries,
+        )
+
+
+class GroundedGenerator(_GroundedLLMBase):
+    def __init__(self, model_id: Optional[str] = None):
+        super().__init__(model_id or select_default_generator_model())
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        dtype = torch.float16 if self.device == "cuda" else torch.bfloat16
+        local_only = not ALLOW_MODEL_DOWNLOADS
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_id, local_files_only=local_only)
+        self.model = AutoModelForCausalLM.from_pretrained(
+            self.model_id,
+            dtype=dtype,
+            low_cpu_mem_usage=True,
+            device_map="auto" if self.device == "cuda" else None,
+            local_files_only=local_only,
+        )
+        if self.device == "cpu":
+            self.model = self.model.to("cpu")
+        self.model.eval()
+
     @torch.inference_mode()
     def generate(
         self,
@@ -622,24 +734,14 @@ class GroundedGenerator:
         max_new_tokens: int = 320,
     ) -> GroundedAnswer:
         start = time.perf_counter()
-        effective = filter_superseded_passages(top_passages, query=query)
-        checks = analyze_policy_constraints(query, effective, all_passages=top_passages)
-        covered, uncovered = detect_uncovered_clauses(subqueries or [query], effective, checks=checks)
-
-        if not covered:
+        user_prompt, valid_ids, uncovered, _ = self._prepare_prompt_context(
+            query, reply_language, top_passages, amendment_notes, subqueries
+        )
+        if user_prompt is None:
             return self._timed_fallback(
                 start, query, reply_language, top_passages, amendment_notes, subqueries
             )
 
-        evidence_block = self.build_evidence_block(effective, amendment_notes, checks, uncovered)
-        valid_ids = {rp.passage.passage_id for rp in effective}
-
-        user_prompt = (
-            f"Requested Reply Language: {reply_language}\n"
-            f"Student Question: {query}\n\n"
-            f"EVIDENCE:\n{evidence_block}\n\n"
-            f"Produce the JSON response in {reply_language}:"
-        )
         prompt_text = self.tokenizer.apply_chat_template(
             [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_prompt}],
             tokenize=False,
@@ -656,29 +758,16 @@ class GroundedGenerator:
         )
         generated_ids = output_ids[0][inputs["input_ids"].shape[1] :]
         raw_output = self.tokenizer.decode(generated_ids, skip_special_tokens=True).strip()
-
-        answer_text, next_steps, missing_info, cited = self._parse_model_output(raw_output, valid_ids)
-
-        all_inline_ids = extract_passage_ids(answer_text)
-        inline_cited = [cid for cid in all_inline_ids if cid in valid_ids]
-        has_hallucinated_citation = any(cid not in valid_ids for cid in all_inline_ids)
-        missing_unacknowledged = bool(uncovered) and missing_info.lower() in {"", "none", "n/a"}
-        answer_tokens = set(re.findall(r"[a-z]+", answer_text.lower()))
-        language_mismatch = reply_language == "Nigerian Pidgin" and len(answer_tokens & _PIDGIN_OUTPUT_MARKERS) < 2
-        if not inline_cited or has_hallucinated_citation or missing_unacknowledged or language_mismatch:
-            return self._timed_fallback(
-                start, query, reply_language, top_passages, amendment_notes, subqueries
-            )
-
-        elapsed = (time.perf_counter() - start) * 1000.0
-        return GroundedAnswer(
-            answer=answer_text,
-            next_steps=next_steps,
-            missing_information=missing_info,
-            cited_passage_ids=cited,
-            reply_language=reply_language,
-            raw_model_output=raw_output,
-            latency_ms=round(elapsed, 2),
+        return self._finalize_raw_output(
+            start,
+            raw_output,
+            valid_ids,
+            uncovered,
+            query,
+            reply_language,
+            top_passages,
+            amendment_notes,
+            subqueries,
         )
 
 
@@ -704,6 +793,13 @@ def get_generator(model_id: Optional[str] = None, response_mode: Optional[str] =
         if "verified" not in _GENERATOR_CACHE:
             _GENERATOR_CACHE["verified"] = VerifiedResponseGenerator()
         return _GENERATOR_CACHE["verified"]
+
+    if mode == "hf" or (mode == "llm" and is_hf_inference_enabled(mode)):
+        target = model_id or HF_INFERENCE_GEN_MODEL_ID
+        cache_key = f"hf:{target}"
+        if cache_key not in _GENERATOR_CACHE:
+            _GENERATOR_CACHE[cache_key] = HFInferenceGenerator(model_id=target)
+        return _GENERATOR_CACHE[cache_key]
 
     target = model_id or select_default_generator_model()
     cache_key = f"llm:{target}"

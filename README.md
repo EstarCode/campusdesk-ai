@@ -31,12 +31,12 @@ Bilingual (English and Nigerian Pidgin) text and voice Retrieval-Augmented Gener
 
 | Stage | Module | Role |
 |---|---|---|
-| Voice ASR | `src/speech/transcription.py` | Local `openai/whisper-small` transcription with immediate temp audio deletion |
+| Voice ASR | `src/speech/transcription.py` | Remote HF Whisper (`HF_TOKEN`) or local `openai/whisper-small` with immediate temp audio deletion |
 | Query Planner | `src/pipeline/query_planner.py` | English / Nigerian Pidgin detection and multi-clause query splitting |
 | Intent Classifier | `src/classification/classifier.py` | 4-class intent routing (`Davlan/afro-xlmr-small` default; `TF-IDF` baseline) |
 | Hybrid Retriever | `src/retrieval/retriever.py` | `multilingual-e5-small` cosine similarity + Pidgin-bridged `BM25Okapi` + soft intent bonus (`+0.08`) |
 | Amendment & Policy | `src/amendments/resolver.py` | Scoped amendment resolution (`N02 -> N01`, `N04 -> N03`) and date, CGPA, and bank checks |
-| Response Generator | `src/generation/answer_generator.py` | `verified` bilingual synthesizer (default) or optional `llm` (`Qwen2.5`) mode |
+| Response Generator | `src/generation/answer_generator.py` | `verified` bilingual synthesizer (default), `hf` (`HF_TOKEN` InferenceClient + translation via `src/generation/hf_client.py`), or local `llm` (`Qwen2.5`) |
 | Citation Validator | `src/grounding/citation_validator.py` | Drops unretrieved IDs, syncs citations, clears steps on unanswerable queries |
 
 ---
@@ -84,9 +84,14 @@ Open `http://127.0.0.1:7860`. Models load from local cache by default (`CAMPUSMI
 
 | Environment Variable | Default | Options |
 |---|---|---|
+| `HF_TOKEN` | Unset | Optional Hugging Face token enabling cloud `InferenceClient` generation, Whisper ASR, and `Hausa`/`Yoruba`/`Igbo`/`French` translation |
 | `CAMPUSMIND_CLASSIFIER` | `encoder` | `encoder` (`Davlan/afro-xlmr-small`), `baseline` (TF-IDF) |
-| `CAMPUSMIND_RESPONSE_MODE` | `verified` | `verified` (deterministic bilingual synthesis), `llm` (`Qwen2.5`) |
-| `CAMPUSMIND_GEN_MODEL` | Auto (`1.5B` CPU / `3B` CUDA) | Hugging Face causal LM ID (used only when mode is `llm`) |
+| `CAMPUSMIND_RESPONSE_MODE` | `verified` | `verified` (deterministic bilingual synthesis), `hf` (cloud HF `InferenceClient` with verified fallback), `llm` (local `Qwen2.5` or HF API on CPU when `HF_TOKEN` is set) |
+| `CAMPUSMIND_HF_GEN_MODEL` | `Qwen/Qwen2.5-7B-Instruct` | Hugging Face chat model used when `HF_TOKEN` cloud generation runs |
+| `CAMPUSMIND_HF_ASR_MODEL` | `openai/whisper-small` | Hugging Face ASR model used when `HF_TOKEN` cloud Whisper runs |
+| `CAMPUSMIND_USE_HF_API` | Auto | `1` / `0` override for remote HF text generation (`InferenceClient`) |
+| `CAMPUSMIND_USE_HF_ASR` | `1` when `HF_TOKEN` set | `1` / `0` override for remote HF audio transcription |
+| `CAMPUSMIND_GEN_MODEL` | Auto (`1.5B` CPU / `3B` CUDA) | Local Hugging Face causal LM ID (used only when local `llm` mode runs) |
 | `CAMPUSMIND_ALLOW_MODEL_DOWNLOADS` | `0` locally / `1` on `SPACE_ID` | `0`, `1` |
 
 ### Colab & Deployment

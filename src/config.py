@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import Optional
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -50,14 +51,18 @@ REPORT_DIR = ROOT_DIR / "report"
 
 INTENT_LABELS = ["deadlines", "eligibility", "required_documents", "fees"]
 LANGUAGE_CHOICES = ["English", "Nigerian Pidgin"]
+TRANSLATION_LANGUAGE_CHOICES = ["Hausa", "Yoruba", "Igbo", "French"]
+ALL_LANGUAGE_CHOICES = [*LANGUAGE_CHOICES, *TRANSLATION_LANGUAGE_CHOICES]
 
 RANDOM_SEED = 42
 ENCODER_BASE_MODEL_ID = "Davlan/afro-xlmr-small"
 EMBEDDING_MODEL_ID = "intfloat/multilingual-e5-small"
 GENERATOR_STRONG_MODEL_ID = "Qwen/Qwen2.5-1.5B-Instruct"
 GENERATOR_COLAB_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
+HF_INFERENCE_GEN_MODEL_ID = (os.getenv("CAMPUSMIND_HF_GEN_MODEL") or "Qwen/Qwen2.5-7B-Instruct").strip()
 ASR_MODEL_ID = "openai/whisper-small"
 ASR_FALLBACK_MODEL_ID = "openai/whisper-base"
+HF_INFERENCE_ASR_MODEL_ID = (os.getenv("CAMPUSMIND_HF_ASR_MODEL") or ASR_MODEL_ID).strip()
 
 DEFAULT_DEPLOYED_CLASSIFIER = (
     os.getenv("CAMPUSMIND_CLASSIFIER") or os.getenv("CAMPUSDESK_CLASSIFIER") or "encoder"
@@ -79,4 +84,33 @@ else:
 DEFAULT_RESPONSE_MODE = (
     os.getenv("CAMPUSMIND_RESPONSE_MODE") or os.getenv("CAMPUSDESK_RESPONSE_MODE") or "verified"
 ).strip().lower()
-RESPONSE_MODES = {"verified", "llm"}
+RESPONSE_MODES = {"verified", "llm", "hf"}
+
+
+def get_hf_token() -> Optional[str]:
+    token = (os.getenv("HF_TOKEN") or os.getenv("HUGGINGFACEHUB_API_TOKEN") or "").strip()
+    return token or None
+
+
+def is_hf_inference_enabled(explicit_mode: Optional[str] = None) -> bool:
+    if not get_hf_token():
+        return False
+    flag = (os.getenv("CAMPUSMIND_USE_HF_API") or "").strip().lower()
+    if flag in {"1", "true", "yes"}:
+        return True
+    if flag in {"0", "false", "no"}:
+        return False
+    if explicit_mode == "hf":
+        return True
+    if explicit_mode == "llm":
+        import torch
+
+        return not torch.cuda.is_available()
+    return False
+
+
+def is_hf_asr_enabled() -> bool:
+    if not get_hf_token():
+        return False
+    flag = (os.getenv("CAMPUSMIND_USE_HF_ASR") or "1").strip().lower()
+    return flag not in {"0", "false", "no"}
