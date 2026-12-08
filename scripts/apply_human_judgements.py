@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Dict
 
 from src.config import E2E_RESULTS_PATH, RETEST_RESULTS_PATH, VERIFIED_RESULTS_PATH
+from src.evaluation.metrics import load_jsonl
 
 BASELINE_VERDICTS: Dict[str, dict] = {
     "P01-EN": {"supported_answer": True, "handling_unknowns_ok": None, "facts_and_dates_accurate": True, "notes": "States PDF <= 5 MB and Block B Room 14, Mon-Fri 9-3; cites N07-P01."},
@@ -97,7 +98,7 @@ RUN_TARGETS = {
 
 def apply_verdicts(path: Path, verdicts: Dict[str, dict]) -> None:
     """Apply manual judgement verdicts to every record in a JSONL evaluation artifact."""
-    records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    records = load_jsonl(path)
     filled = 0
     for rec in records:
         pid = rec["prompt_id"]

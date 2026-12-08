@@ -1,11 +1,10 @@
 """Recompute exact rubric metrics from evaluation/actual_outputs/e2e_results.jsonl."""
 
 import argparse
-import json
 from pathlib import Path
 
 from src.config import E2E_RESULTS_PATH
-from src.evaluation.metrics import compute_aggregates
+from src.evaluation.metrics import compute_aggregates, load_jsonl
 
 
 def main() -> None:
@@ -13,11 +12,7 @@ def main() -> None:
     parser.add_argument("--input", type=Path, default=E2E_RESULTS_PATH)
     args = parser.parse_args()
 
-    records = [
-        json.loads(line)
-        for line in args.input.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    records = load_jsonl(args.input)
     summary = compute_aggregates(records)
     m = summary["metrics"]
     print("=== CampusDesk AI Recomputed Evaluation Metrics ===")

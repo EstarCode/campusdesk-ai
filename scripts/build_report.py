@@ -14,14 +14,10 @@ from src.config import (
     VERIFIED_RESULTS_PATH,
     VOICE_RECORDS_JSON_PATH,
 )
-from src.evaluation.metrics import compute_aggregates
+from src.evaluation.metrics import compute_aggregates, load_jsonl
 
 
-def _load_jsonl(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
-def _mean_gen_latency_s(records: list[dict]) -> float:
+def _mean_total_latency_s(records: list[dict]) -> float:
     vals = [r.get("total_latency_ms", 0.0) for r in records if r.get("total_latency_ms") is not None]
     return round((sum(vals) / len(vals)) / 1000.0, 2) if vals else 0.0
 
@@ -29,12 +25,12 @@ def _mean_gen_latency_s(records: list[dict]) -> float:
 def _format_eval_row(label: str, path: Path) -> str:
     if not path.exists():
         return f'<tr><td colspan="7"><em>{label}: artifact not found.</em></td></tr>'
-    records = _load_jsonl(path)
+    records = load_jsonl(path)
     if len(records) != 24:
         return f'<tr><td colspan="7"><em>{label}: incomplete run ({len(records)}/24).</em></td></tr>'
     agg = compute_aggregates(records)["metrics"]
     cited = sum(1 for r in records if r.get("cited_passage_ids"))
-    lat_s = _mean_gen_latency_s(records)
+    lat_s = _mean_total_latency_s(records)
     return f"""
         <tr>
           <td>{label}</td>

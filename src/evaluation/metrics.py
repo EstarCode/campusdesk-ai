@@ -1,5 +1,7 @@
 """Exact rubric metric recomputation over per-case end-to-end evaluation records."""
 
+import json
+from pathlib import Path
 from typing import Dict, List
 
 
@@ -14,6 +16,15 @@ Marking Rules (Human-Verified Per-Case Judgements):
 4. cross_language_consistency (denominator = 12 bilingual pairs):
    1 iff BOTH English and Nigerian Pidgin replies preserve all expected facts, dates, amounts, and unknown-handling (two matching wrong answers earn 0).
 """.strip()
+
+
+def load_jsonl(path: Path) -> List[Dict]:
+    """Load non-empty JSON objects from a UTF-8 JSONL file."""
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
 
 
 def compute_aggregates(records: List[Dict]) -> Dict:

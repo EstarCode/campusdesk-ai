@@ -88,6 +88,34 @@ def build_tfidf_pipeline(mode: str, c_val: float) -> Pipeline:
     )
 
 
+def _evaluate_intent_predictions(test_df: pd.DataFrame, test_preds: List[str], test_latency_ms: float) -> dict:
+    """Compute macro-F1, confusion matrix, classification report, and confused examples."""
+    test_f1 = float(f1_score(test_df["intent"], test_preds, labels=INTENT_LABELS, average="macro"))
+    cm = confusion_matrix(test_df["intent"], test_preds, labels=INTENT_LABELS).tolist()
+    report = classification_report(
+        test_df["intent"], test_preds, labels=INTENT_LABELS, output_dict=True, zero_division=0
+    )
+    confused = [
+        {
+            "request_id": row["request_id"],
+            "language": row["language"],
+            "text": row["text"],
+            "true_intent": row["intent"],
+            "predicted_intent": str(pred),
+        }
+        for row, pred in zip(test_df.to_dict(orient="records"), test_preds)
+        if row["intent"] != pred
+    ]
+    return {
+        "test_macro_f1": round(test_f1, 4),
+        "test_latency_ms_per_query": round(test_latency_ms, 3),
+        "confusion_matrix_labels": INTENT_LABELS,
+        "confusion_matrix": cm,
+        "classification_report": report,
+        "confused_examples": confused,
+    }
+
+
 def train_tfidf_baseline(df: pd.DataFrame) -> dict:
     train_df = df[df["split"] == "train"]
     val_df = df[df["split"] == "val"]
@@ -116,39 +144,15 @@ def train_tfidf_baseline(df: pd.DataFrame) -> dict:
     joblib.dump(final_pipe, TFIDF_MODEL_PATH)
 
     start = time.perf_counter()
-    test_preds = final_pipe.predict(test_df["text"].tolist())
+    test_preds = [str(p) for p in final_pipe.predict(test_df["text"].tolist())]
     test_latency_ms = ((time.perf_counter() - start) * 1000.0) / len(test_df)
-
-    test_f1 = float(f1_score(test_df["intent"], test_preds, labels=INTENT_LABELS, average="macro"))
-    cm = confusion_matrix(test_df["intent"], test_preds, labels=INTENT_LABELS).tolist()
-    report = classification_report(
-        test_df["intent"], test_preds, labels=INTENT_LABELS, output_dict=True, zero_division=0
-    )
-
-    confused = []
-    for row, pred in zip(test_df.to_dict(orient="records"), test_preds):
-        if row["intent"] != pred:
-            confused.append(
-                {
-                    "request_id": row["request_id"],
-                    "language": row["language"],
-                    "text": row["text"],
-                    "true_intent": row["intent"],
-                    "predicted_intent": str(pred),
-                }
-            )
 
     return {
         "model_name": "TF-IDF + LogisticRegression",
         "selected_settings": {"feature_mode": best_mode, "C": best_c},
         "validation_trials": val_trials,
         "val_macro_f1": round(best_val_f1, 4),
-        "test_macro_f1": round(test_f1, 4),
-        "test_latency_ms_per_query": round(test_latency_ms, 3),
-        "confusion_matrix_labels": INTENT_LABELS,
-        "confusion_matrix": cm,
-        "classification_report": report,
-        "confused_examples": confused,
+        **_evaluate_intent_predictions(test_df, test_preds, test_latency_ms),
     }
 
 
@@ -224,6 +228,7 @@ def train_finetuned_encoder(df: pd.DataFrame) -> dict:
 
     FINE_TUNED_DIR.mkdir(parents=True, exist_ok=True)
     best_trainer.save_model(str(FINE_TUNED_DIR))
+    (FINE_TUNED_DIR / "training_args.bin").unlink(missing_ok=True)
     tokenizer.save_pretrained(str(FINE_TUNED_DIR))
     shutil.rmtree(tmp_dir, ignore_errors=True)
 
@@ -238,7 +243,6 @@ def train_finetuned_encoder(df: pd.DataFrame) -> dict:
         indent=2,
     )
     LABEL_MAP_PATH.write_text(label_payload, encoding="utf-8")
-    (FINE_TUNED_DIR / "label_map.json").write_text(label_payload, encoding="utf-8")
 
     reloaded_tok = AutoTokenizer.from_pretrained(FINE_TUNED_DIR)
     reloaded_model = AutoModelForSequenceClassification.from_pretrained(FINE_TUNED_DIR)
@@ -255,25 +259,6 @@ def train_finetuned_encoder(df: pd.DataFrame) -> dict:
             test_preds.append(id2label[int(torch.argmax(logits).item())])
     test_latency_ms = ((time.perf_counter() - start) * 1000.0) / len(test_df)
 
-    test_f1 = float(f1_score(test_df["intent"], test_preds, labels=INTENT_LABELS, average="macro"))
-    cm = confusion_matrix(test_df["intent"], test_preds, labels=INTENT_LABELS).tolist()
-    report = classification_report(
-        test_df["intent"], test_preds, labels=INTENT_LABELS, output_dict=True, zero_division=0
-    )
-
-    confused = []
-    for row, pred in zip(test_df.to_dict(orient="records"), test_preds):
-        if row["intent"] != pred:
-            confused.append(
-                {
-                    "request_id": row["request_id"],
-                    "language": row["language"],
-                    "text": row["text"],
-                    "true_intent": row["intent"],
-                    "predicted_intent": pred,
-                }
-            )
-
     return {
         "model_name": ENCODER_BASE_MODEL_ID,
         "model_revision": model_revision,
@@ -288,12 +273,7 @@ def train_finetuned_encoder(df: pd.DataFrame) -> dict:
         },
         "validation_trials": val_trials,
         "val_macro_f1": round(best_val_f1, 4),
-        "test_macro_f1": round(test_f1, 4),
-        "test_latency_ms_per_query": round(test_latency_ms, 3),
-        "confusion_matrix_labels": INTENT_LABELS,
-        "confusion_matrix": cm,
-        "classification_report": report,
-        "confused_examples": confused,
+        **_evaluate_intent_predictions(test_df, test_preds, test_latency_ms),
         "checkpoint_reloaded_verified": True,
     }
 

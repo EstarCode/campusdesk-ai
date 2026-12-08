@@ -10,7 +10,7 @@ from pathlib import Path
 import torch
 
 from src.amendments.resolver import resolve_amendments
-from src.classification import classifier as cls_mod
+from src.classification.classifier import clear_classifier_cache, get_classifier
 from src.config import (
     DEFAULT_DEPLOYED_CLASSIFIER,
     E2E_RESULTS_PATH,
@@ -18,10 +18,16 @@ from src.config import (
     TEST_SCENARIOS_CSV_PATH,
     TOP_K_PASSAGES,
 )
+from src.evaluation.metrics import load_jsonl
 from src.generation.answer_generator import get_generator
 from src.grounding.citation_validator import validate_and_clean_citations
 from src.pipeline.query_planner import plan_query
-from src.retrieval import retriever as ret_mod
+from src.retrieval.retriever import clear_retriever_cache, get_retriever
+
+LANGUAGE_VARIANTS = (
+    ("English", "english_prompt", "EN"),
+    ("Nigerian Pidgin", "pidgin_prompt", "PCM"),
+)
 
 
 def export_test_scenarios_csv() -> None:
@@ -44,10 +50,7 @@ def export_test_scenarios_csv() -> None:
         )
         writer.writeheader()
         for pair in pairs:
-            for lang, key, suffix in [
-                ("English", "english_prompt", "EN"),
-                ("Nigerian Pidgin", "pidgin_prompt", "PCM"),
-            ]:
+            for lang, key, suffix in LANGUAGE_VARIANTS:
                 writer.writerow(
                     {
                         "prompt_id": f"{pair['pair_id']}-{suffix}",
@@ -77,21 +80,15 @@ def run_eval(
 
     existing_by_id: dict[str, dict] = {}
     if resume and output_path.exists():
-        for line in output_path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                rec = json.loads(line)
-                existing_by_id[rec["prompt_id"]] = rec
+        existing_by_id = {rec["prompt_id"]: rec for rec in load_jsonl(output_path)}
         print(f"Resuming with {len(existing_by_id)} completed prompts from {output_path}")
 
-    clf = cls_mod.get_classifier(classifier_choice)
-    ret = ret_mod.get_retriever()
+    clf = get_classifier(classifier_choice)
+    ret = get_retriever()
 
     staged_inputs = []
     for pair in pairs:
-        for lang, prompt_key, suffix in [
-            ("English", "english_prompt", "EN"),
-            ("Nigerian Pidgin", "pidgin_prompt", "PCM"),
-        ]:
+        for lang, prompt_key, suffix in LANGUAGE_VARIANTS:
             prompt_id = f"{pair['pair_id']}-{suffix}"
             if prompt_id in existing_by_id:
                 staged_inputs.append({"cached": existing_by_id[prompt_id]})
@@ -122,8 +119,8 @@ def run_eval(
                 }
             )
 
-    cls_mod._CLASSIFIER_CACHE.clear()
-    ret_mod._RETRIEVER_INSTANCE = None
+    clear_classifier_cache()
+    clear_retriever_cache()
     del clf, ret
     gc.collect()
     if torch.cuda.is_available():
