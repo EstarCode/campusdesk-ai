@@ -64,9 +64,9 @@ Built as part of the **CampusDesk AI** capstone project — a retrieval-augmente
 
 ### Dataset Split
 
-- **Train:** 88 samples (34 per intent, balanced)
-- **Validation:** 24 samples
-- **Test:** 24 samples
+- **Train:** 88 samples (22 per intent, balanced)
+- **Validation:** 24 samples (6 per intent)
+- **Test:** 24 samples (6 per intent; 136 total = 34 per intent overall)
 - **Zero family overlap** across splits (no data leakage)
 - **Bilingual balance:** 68 English + 68 Nigerian Pidgin
 
@@ -98,7 +98,7 @@ print(result["label"], round(result["score"], 4))  # -> deadlines
 | TF-IDF + Logistic Regression | 0.8325 | 0.9143 | 0.096 ms | 2 pairs |
 | **AfroXLMR-Small (fine-tuned)** | **1.000** | **1.000** | 55.4 ms | **0** |
 
-The fine-tuned model achieves perfect classification at the cost of ~575× higher latency — a worthwhile trade for a production bursary assistant where accuracy is critical.
+On the 24-sample synthetic held-out split, the fine-tuned encoder reaches `1.0000` Macro-F1 (`0` confused pairs vs. `2` for TF-IDF) at `55.4 ms/query` CPU latency, eliminating the baseline's cross-lingual errors on temporal/document boundaries.
 
 ---
 
@@ -107,9 +107,9 @@ The fine-tuned model achieves perfect classification at the cost of ~575× highe
 If you use this model, please cite:
 
 ```bibtex
-@misc{campusdesk2024,
+@misc{campusdesk2026,
   title   = {CampusDesk AI: Bilingual RAG for Nigerian University Bursary Enquiries},
-  year    = {2024},
+  year    = {2026},
   note    = {Capstone project. Fine-tuned AfroXLMR-Small for 4-class intent classification
              in English and Nigerian Pidgin Creole.}
 }
@@ -129,5 +129,5 @@ If you use this model, please cite:
 ## Related
 
 - 📦 Dataset: [campusdesk-ai-dataset](https://huggingface.co/datasets/Estarcode/campusdesk-ai-dataset)
-- 🤖 Full system: CampusDesk AI RAG pipeline (Retrieval + Qwen2.5-1.5B-Instruct generation)
+- 🤖 Full system: CampusDesk AI RAG pipeline (`verified` bilingual grounding with optional `Qwen2.5-1.5B`/`3B` LLM mode)
 

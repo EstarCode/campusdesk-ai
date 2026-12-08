@@ -36,7 +36,7 @@ Bilingual (English + Nigerian Pidgin Creole) intent classification and passage r
 ## Dataset Details
 
 - **136 total samples** — 68 English, 68 Nigerian Pidgin
-- **34 samples per intent** — perfectly balanced
+- **34 samples per intent** — balanced across all 4 classes (22 train / 6 val / 6 test per intent)
 - **Zero family overlap** across train/val/test splits (no leakage)
 - All samples are **synthetic** — no real student PII
 

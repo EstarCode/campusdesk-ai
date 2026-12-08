@@ -139,7 +139,7 @@ Open `http://127.0.0.1:7860` in your browser.
 
 ### 4. Single Google Colab Workflow
 Upload or open [`notebooks/CampusDesk_AI_Colab.ipynb`](notebooks/CampusDesk_AI_Colab.ipynb) directly in **Google Colab**:
-- Auto-clones `https://huggingface.co/Estarcode/campusdesk-ai` when run on Colab
+- Auto-clones `https://github.com/EstarCode/campusdesk-ai.git` (with Git LFS checkpoint/index support) when run on Colab
 - Runs dataset verification, classifier comparison (`RETRAIN_MODELS=True` optional), worked acceptance & edge-case tests, voice privacy check, metric recomputation, and optionally launches a shareable Gradio UI (`LAUNCH_DEMO=True`)
 
 ### 5. Loading the Saved Fine-Tuned Classifier Programmatically
