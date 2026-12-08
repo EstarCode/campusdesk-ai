@@ -1,4 +1,3 @@
-# Core ML & NLP
 torch>=2.0.0
 transformers>=4.45.0
 accelerate>=0.30.0
@@ -12,16 +11,10 @@ pandas>=2.0.0
 scipy>=1.11.0
 rank-bm25>=0.2.2
 huggingface-hub>=0.24.0
-
-# Document & Audio Processing
 pymupdf>=1.24.0
 soundfile>=0.12.1
 miniaudio>=1.59
-
-# Web UI & Validation
 gradio>=4.44.0
 pydantic>=2.0.0
-
-# Testing & Evaluation Fixtures
 pytest>=8.0.0
 edge-tts>=6.1.0

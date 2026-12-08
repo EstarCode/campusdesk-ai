@@ -463,7 +463,6 @@ class VerifiedResponseGenerator:
             parts.append(chk["pcm"] if pidgin else chk["en"])
             already_covered_ids.update(chk["pids"])
 
-        # Add only passages/sentences not already stated cleanly by deterministic policy verdicts
         for rp in selected:
             pid = rp.passage.passage_id
             if pid in already_covered_ids:
