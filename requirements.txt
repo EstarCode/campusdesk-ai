@@ -1,5 +1,5 @@
 torch>=2.0.0
-transformers>=4.45.0
+transformers>=4.56.0
 accelerate>=0.30.0
 safetensors>=0.4.0
 sentencepiece>=0.2.0
@@ -14,7 +14,7 @@ huggingface-hub>=0.24.0
 pymupdf>=1.24.0
 soundfile>=0.12.1
 miniaudio>=1.59
-gradio>=4.44.0
+gradio>=5.0.0
 pydantic>=2.0.0
 pytest>=8.0.0
 edge-tts>=6.1.0
