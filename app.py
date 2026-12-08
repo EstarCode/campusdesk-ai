@@ -10,84 +10,143 @@ from src.speech.transcription import get_transcriber
 
 logger = logging.getLogger(__name__)
 
-PRIVACY_NOTICE = "Local Whisper ASR · Ephemeral temp audio · In-memory only · Synthetic ZIT corpus"
-
 APP_THEME = gr.themes.Base(
-    primary_hue="emerald",
+    primary_hue="slate",
     neutral_hue="slate",
     radius_size="lg",
 )
 
 APP_CSS = """
 .gradio-container {
-    max-width: 960px !important;
+    max-width: 820px !important;
     margin: 0 auto !important;
-    padding: 0.9rem 1rem !important;
+    padding: 0.65rem 1.25rem 1rem 1.25rem !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
-.cd-topbar {
+footer {
+    display: none !important;
+}
+#cd-topbar {
+    display: flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    padding: 0.45rem 0.2rem 0.6rem 0.2rem !important;
-    border-bottom: 1px solid var(--border-color-primary);
-    margin-bottom: 0.5rem !important;
+    flex-wrap: nowrap !important;
+    gap: 0.5rem !important;
+    padding: 0.2rem 0 0.55rem 0 !important;
+    flex-grow: 0 !important;
 }
-.cd-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
+#cd-brand {
+    margin-right: auto !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
 }
-.cd-brand-title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
-.cd-brand-tag {
-    font-size: 0.74rem;
+.cd-title {
+    font-size: 1.05rem;
     font-weight: 600;
-    padding: 0.18rem 0.55rem;
-    border-radius: 999px;
-    border: 1px solid var(--border-color-primary);
-    background: var(--background-fill-secondary);
-    opacity: 0.85;
+    letter-spacing: -0.02em;
+    color: var(--body-text-color);
 }
-.cd-lang-pill .wrap {
-    gap: 0.35rem !important;
+#cd-lang {
+    flex: 0 0 auto !important;
+    width: 160px !important;
+    min-width: 150px !important;
+    max-width: 170px !important;
+    background: transparent !important;
 }
-.cd-asr-status {
-    font-size: 0.8rem !important;
-    opacity: 0.82;
-    padding: 0.15rem 0.35rem !important;
+#cd-lang .wrap-inner,
+#cd-lang input {
+    border-radius: 999px !important;
+    font-size: 0.84rem !important;
 }
-.cd-footer {
+#cd-clear {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    border-radius: 999px !important;
+    font-size: 0.84rem !important;
+    padding: 0.35rem 0.9rem !important;
+    box-shadow: none !important;
+}
+#cd-chat {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+#cd-chat .bubble-wrap {
+    background: transparent !important;
+    padding: 0.25rem 0.15rem !important;
+}
+#cd-chat .message.bot {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0.25rem 0 !important;
+    font-size: 0.96rem !important;
+    line-height: 1.65 !important;
+}
+#cd-chat .message.user {
+    border-radius: 18px !important;
+    padding: 0.65rem 1rem !important;
+    font-size: 0.95rem !important;
+    line-height: 1.55 !important;
+}
+.cd-empty {
     text-align: center;
-    font-size: 0.75rem;
-    opacity: 0.65;
-    margin-top: 0.45rem;
+    padding: 2.5rem 1rem 1.25rem 1rem;
+}
+.cd-empty h2 {
+    margin: 0 0 0.45rem 0;
+    font-size: 1.55rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+.cd-empty p {
+    margin: 0 auto;
+    max-width: 460px;
+    font-size: 0.93rem;
+    opacity: 0.72;
+    line-height: 1.5;
+}
+#cd-composer {
+    border-radius: 24px !important;
+    border: 1px solid var(--border-color-primary) !important;
+    background: var(--background-fill-secondary) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
+    padding: 0.3rem 0.4rem !important;
+    margin-top: 0.35rem !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#cd-composer:focus-within {
+    box-shadow: 0 6px 26px rgba(0, 0, 0, 0.09) !important;
+}
+#cd-asr {
+    font-size: 0.78rem !important;
+    opacity: 0.74;
+    padding: 0.25rem 0.85rem 0 0.85rem !important;
 }
 """
 
 CHAT_PLACEHOLDER = (
-    "<div style='text-align:center; padding: 1.5rem 1rem;'>"
-    "<h2 style='margin:0 0 0.35rem 0; font-weight:700;'>CampusDesk AI</h2>"
-    "<p style='margin:0; opacity:0.75;'>ZIT Bursary Assistant · Ask by text or microphone in English or Nigerian Pidgin</p>"
+    "<div class='cd-empty'>"
+    "<h2>CampusDesk AI</h2>"
+    "<p>Ask about ZIT bursary deadlines, eligibility, or required documents by text or voice.</p>"
     "</div>"
 )
 
 CHAT_EXAMPLES = [
     {
-        "display_text": "Deadline & required papers (Pidgin)",
+        "display_text": "Deadline & documents (Pidgin)",
         "text": "I fit still apply on 12 June 2026? Which paper I need carry?",
     },
     {
-        "display_text": "300-level Engineering CGPA eligibility",
+        "display_text": "300L Engineering CGPA check",
         "text": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no outside scholarship. Am I eligible?",
     },
     {
-        "display_text": "Lost ID fee & documents (Pidgin)",
+        "display_text": "Lost ID fee & papers (Pidgin)",
         "text": "If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement, and which other compulsory papers I need?",
     },
     {
-        "display_text": "Off-campus hostel refund check",
+        "display_text": "Off-campus hostel refund",
         "text": "Does the bursary office refund hostel accommodation fees for students living off-campus during industrial training?",
     },
 ]
@@ -102,37 +161,28 @@ def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
 def _format_answer_markdown(resp) -> str:
     lines = [resp.grounded.answer]
     if resp.grounded.next_steps:
-        lines.append("\n**Next Steps**")
-        lines.extend(f"- [ ] {step}" for step in resp.grounded.next_steps)
+        lines.append("\n**Next steps**")
+        lines.extend(f"- {step}" for step in resp.grounded.next_steps)
     if resp.grounded.missing_information and resp.grounded.missing_information.lower() != "none":
-        lines.append(f"\n> **Not Covered:** {resp.grounded.missing_information}")
-    if resp.grounded.cited_passage_ids:
-        lines.append(
-            f"\n**Sources:** {' '.join(f'`{cid}`' for cid in resp.grounded.cited_passage_ids)}"
-        )
-    if resp.grounded.citation_warnings:
-        lines.append(f"\n*Validator:* {'; '.join(resp.grounded.citation_warnings)}")
+        lines.append(f"\n> **Not covered:** {resp.grounded.missing_information}")
+    if resp.grounded.citation_warnings and not resp.grounded.cited_passage_ids:
+        lines.append(f"\n*{'; '.join(resp.grounded.citation_warnings)}*")
     return "\n".join(lines)
 
 
 def _format_trace_markdown(resp) -> str:
-    lines = [
-        f"**Intent:** `{resp.intent.label}` ({resp.intent.confidence:.1%}) · "
-        f"**Classifier:** `{resp.intent.model_used}` · "
-        f"**Sub-queries:** `{'` · `'.join(resp.query_plan.subqueries)}`",
-        "",
-    ]
-    for rp in resp.top_passages:
+    cited = set(resp.grounded.cited_passage_ids)
+    passages = [rp for rp in resp.top_passages if rp.passage.passage_id in cited] or resp.top_passages[:2]
+    lines: List[str] = []
+    for rp in passages:
         p = rp.passage
-        badge = "Cited" if p.passage_id in resp.grounded.cited_passage_ids else "Retrieved"
-        amend_note = f" · amends `{p.amends_doc_id}`" if p.amends_doc_id else ""
+        amend_note = f" · updates {p.amends_doc_id}" if p.amends_doc_id else ""
         lines.append(
-            f"**{rp.rank}. [{p.passage_id}] {p.title}** · `{badge}` · score `{rp.score:.3f}`"
-            f" (`{p.format.upper()}`, `{p.date}`, `v{p.version}`, `{p.section_or_row}`{amend_note})\n"
+            f"**{p.passage_id} · {p.title}** ({p.date}{amend_note})\n"
             f"> {p.text}\n"
         )
     if resp.amendment_notes:
-        lines.append("**Amendments Applied**")
+        lines.append("**Policy updates**")
         lines.extend(f"- {note}" for note in resp.amendment_notes)
     return "\n".join(lines)
 
@@ -183,7 +233,6 @@ def _append_turn(
                 "content": _format_trace_markdown(resp),
                 "metadata": {
                     "title": f"Sources · {cited_label}",
-                    "log": f"{resp.intent.label} · {resp.intent.confidence:.0%}",
                     "duration": round(resp.total_latency_ms / 1000.0, 2),
                     "status": "done",
                 },
@@ -205,7 +254,7 @@ def handle_chat_submit(
     payload: Optional[Union[Dict[str, Any], str]],
     history: Optional[List[Dict[str, Any]]],
     reply_language: str,
-    classifier_choice: str,
+    classifier_choice: str = DEFAULT_DEPLOYED_CLASSIFIER,
     response_mode: str = DEFAULT_RESPONSE_MODE,
 ):
     if isinstance(payload, dict):
@@ -255,50 +304,45 @@ def handle_clear():
 
 
 def build_demo() -> gr.Blocks:
-    with gr.Blocks(title="CampusDesk AI") as demo:
-        with gr.Sidebar(open=False, width=280):
-            gr.Markdown("### Settings")
-            clf_choice = gr.Radio(
-                choices=["encoder", "baseline"],
-                value=DEFAULT_DEPLOYED_CLASSIFIER,
-                label="Intent Classifier",
-            )
-            mode_choice = gr.Radio(
-                choices=["verified", "llm"],
-                value=DEFAULT_RESPONSE_MODE,
-                label="Response Mode",
-            )
-            gr.Markdown(
-                "---\n**CampusDesk AI**\n\n"
-                "9 ZIT bursary notices (PDF + CSV) · Bilingual English & Nigerian Pidgin."
-            )
+    with gr.Blocks(title="CampusDesk AI", fill_height=True) as demo:
+        clf_state = gr.State(value=DEFAULT_DEPLOYED_CLASSIFIER)
+        mode_state = gr.State(value=DEFAULT_RESPONSE_MODE)
 
-        with gr.Row(elem_classes=["cd-topbar"]):
-            gr.HTML(
-                "<div class='cd-brand'>"
-                "<span class='cd-brand-title'>CampusDesk AI</span>"
-                "<span class='cd-brand-tag'>ZIT Bursary</span>"
-                "</div>"
+        with gr.Row(elem_id="cd-topbar"):
+            gr.HTML("<span class='cd-title'>CampusDesk AI</span>", elem_id="cd-brand")
+            reply_lang = gr.Dropdown(
+                choices=LANGUAGE_CHOICES,
+                value="Nigerian Pidgin",
+                show_label=False,
+                container=False,
+                interactive=True,
+                scale=0,
+                min_width=155,
+                elem_id="cd-lang",
             )
-            with gr.Row(elem_classes=["cd-lang-pill"]):
-                reply_lang = gr.Radio(
-                    choices=LANGUAGE_CHOICES,
-                    value="Nigerian Pidgin",
-                    show_label=False,
-                    scale=3,
-                )
-                clear_btn = gr.Button("New chat", variant="secondary", size="sm", scale=1)
+            clear_btn = gr.Button(
+                "New chat",
+                variant="secondary",
+                size="sm",
+                scale=0,
+                min_width=90,
+                elem_id="cd-clear",
+            )
 
         chatbot = gr.Chatbot(
             value=[],
             placeholder=CHAT_PLACEHOLDER,
             examples=CHAT_EXAMPLES,
-            height="63vh",
-            min_height=420,
+            container=False,
+            scale=1,
+            height="68vh",
+            min_height=400,
+            max_height="74vh",
             layout="bubble",
             group_consecutive_messages=True,
             buttons=["copy"],
             show_label=False,
+            elem_id="cd-chat",
         )
 
         composer = gr.MultimodalTextbox(
@@ -307,13 +351,12 @@ def build_demo() -> gr.Blocks:
             file_count="single",
             lines=1,
             max_lines=6,
-            placeholder="Message CampusDesk AI or record a voice note...",
+            placeholder="Ask anything or record a voice note...",
             show_label=False,
             submit_btn=True,
+            elem_id="cd-composer",
         )
-        asr_notice = gr.Markdown(value="", visible=False, elem_classes=["cd-asr-status"])
-
-        gr.HTML(f"<div class='cd-footer'>{PRIVACY_NOTICE}</div>")
+        asr_notice = gr.Markdown(value="", visible=False, elem_id="cd-asr")
 
         composer.change(
             fn=handle_composer_audio,
@@ -323,13 +366,13 @@ def build_demo() -> gr.Blocks:
         )
         composer.submit(
             fn=handle_chat_submit,
-            inputs=[composer, chatbot, reply_lang, clf_choice, mode_choice],
+            inputs=[composer, chatbot, reply_lang, clf_state, mode_state],
             outputs=[chatbot, composer, asr_notice],
             api_name="handle_chat_submit",
         )
         chatbot.example_select(
             fn=handle_example_select,
-            inputs=[chatbot, reply_lang, clf_choice, mode_choice],
+            inputs=[chatbot, reply_lang, clf_state, mode_state],
             outputs=[chatbot, asr_notice],
             api_name=False,
         )
@@ -364,6 +407,7 @@ def launch_demo(
         share=share,
         server_name=host,
         server_port=port,
+        footer_links=[],
         theme=APP_THEME,
         css=APP_CSS,
     )
