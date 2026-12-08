@@ -20,6 +20,9 @@ def rerank_passages(
     Uses soft boosting rather than hard filtering so multi-part questions
     can retrieve evidence across all notices.
     """
+    if not passages or not dense_scores_per_subquery or not bm25_scores_per_subquery:
+        return []
+
     dense_full = dense_scores_per_subquery[0]
     dense_sub_max = np.max(np.vstack(dense_scores_per_subquery), axis=0)
     dense_combined = 0.45 * dense_full + 0.55 * dense_sub_max

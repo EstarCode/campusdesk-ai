@@ -28,6 +28,6 @@ def extract_pdf_text(file_path: str) -> str:
 def extract_csv_rows(file_path: str) -> List[Dict[str, str]]:
     """Read structured fee/tier schedule rows from CSV."""
     csv_path = ROOT_DIR / file_path
-    df = pd.read_csv(csv_path)
+    df = pd.read_csv(csv_path, keep_default_na=False)
     return df.to_dict(orient="records")
 

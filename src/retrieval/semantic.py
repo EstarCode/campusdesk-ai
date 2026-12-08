@@ -38,9 +38,9 @@ class SemanticIndex:
     def _load_or_build(self, rebuild: bool) -> np.ndarray:
         passage_ids = [p.passage_id for p in self.passages]
         if not rebuild and self.index_path.exists():
-            cached = np.load(self.index_path, allow_pickle=False)
-            if list(cached["passage_ids"]) == passage_ids:
-                return cached["embeddings"]
+            with np.load(self.index_path, allow_pickle=False) as cached:
+                if list(cached["passage_ids"]) == passage_ids:
+                    return np.array(cached["embeddings"], copy=True)
 
         texts = [f"passage: {format_passage_for_search(p)}" for p in self.passages]
         emb = self.embedder.encode(texts, normalize_embeddings=True, show_progress_bar=False)

@@ -2,12 +2,13 @@
 
 from src.document_processing.index_builder import rebuild_all_indexes
 from src.pipeline.query_planner import plan_query
-from src.retrieval.retriever import get_retriever
+from src.retrieval.retriever import clear_retriever_cache, get_retriever
 
 
 def main() -> None:
     passages = rebuild_all_indexes()
-    retriever = get_retriever(rebuild=True)
+    clear_retriever_cache()
+    retriever = get_retriever(rebuild=False)
     qplan = plan_query("I fit still apply on 12 June? Which paper I need carry?")
     sample = retriever.retrieve(qplan.subqueries, predicted_intent="deadlines")
     print(f"Rebuilt {len(passages)} passages and retrieval indexes.")

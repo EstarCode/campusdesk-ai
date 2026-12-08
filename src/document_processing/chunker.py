@@ -43,7 +43,7 @@ def chunk_pdf_notice(row: Dict[str, str], raw_text: str) -> List[PassageRecord]:
     passages: List[PassageRecord] = []
     for sec_num, sec_body in pattern.findall(raw_text):
         clean_text = re.sub(r"\s+", " ", sec_body).strip()
-        passage_id = f"{row['document_id']}-P0{sec_num}"
+        passage_id = f"{row['document_id']}-P{int(sec_num):02d}"
         passages.append(
             PassageRecord(
                 passage_id=passage_id,

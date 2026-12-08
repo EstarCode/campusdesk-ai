@@ -1,6 +1,5 @@
 """Build and persist dense embedding and BM25 retrieval indexes from processed passages."""
 
-import json
 from pathlib import Path
 from typing import List
 
@@ -12,7 +11,7 @@ from src.config import (
     SOURCE_MANIFEST_PATH,
 )
 from src.document_processing.chunker import build_passages_from_sources
-from src.retrieval.bm25 import tokenize_with_expansion
+from src.retrieval.bm25 import BM25Index
 from src.retrieval.semantic import SemanticIndex, format_passage_for_search
 from src.schemas import PassageRecord
 
@@ -32,13 +31,10 @@ def rebuild_all_indexes(
         model_id=embedding_model_id,
         rebuild=True,
     )
-    bm25_payload = [
-        {
-            "passage_id": p.passage_id,
-            "tokens": tokenize_with_expansion(format_passage_for_search(p)),
-        }
-        for p in passages
-    ]
-    bm25_path.parent.mkdir(parents=True, exist_ok=True)
-    bm25_path.write_text(json.dumps(bm25_payload, indent=2), encoding="utf-8")
+    BM25Index(
+        passages=passages,
+        search_texts=[format_passage_for_search(p) for p in passages],
+        index_path=bm25_path,
+        rebuild=True,
+    )
     return passages

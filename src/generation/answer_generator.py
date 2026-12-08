@@ -28,18 +28,17 @@ _STOPWORDS = {
     "of", "on", "or", "other", "our", "own", "please", "put", "she", "should", "so", "than", "that",
     "the", "their", "them", "there", "they", "this", "to", "under", "was", "were", "what", "when",
     "where", "which", "who", "why", "will", "with", "within", "would", "you", "your",
-    "abeg", "abi", "am", "be", "dem", "dey", "di", "dis", "don", "fit", "for", "gats", "get",
-    "go", "make", "na", "wey", "wetin", "wan", "still", "kind", "person", "everybody", "additional",
+    "abeg", "abi", "am", "dem", "dey", "di", "dis", "don", "fit", "gats", "get", "go", "make",
+    "na", "wey", "wetin", "wan", "still", "kind", "person", "everybody", "additional",
     "zit", "bursary", "student", "students", "notice", "notices", "grant", "apply", "application",
     "office", "portal", "cycle", "session", "approved", "before", "after", "already", "yet",
-    "happen", "need", "needed", "must", "valid", "normal", "regular", "standard", "separate",
+    "happen", "need", "needed", "valid", "normal", "regular", "standard", "separate", "join", "collect",
 }
 
 _SYNONYMS = {
     "uploads": "upload",
     "uploaded": "upload",
     "uploading": "upload",
-    "collect": "upload",
     "fees": "fee",
     "moni": "money",
     "cost": "money",
@@ -95,7 +94,7 @@ _SYNONYMS = {
     "programs": "faculty",
     "working": "working",
     "days": "days",
-    "day": "days",
+    "day": "date",
     "uncleared": "clear",
     "cleared": "clear",
     "clearance": "clear",
@@ -116,6 +115,8 @@ _SYNONYMS = {
     "carry": "attach",
     "submit": "submit",
     "submitted": "submit",
+    "submissions": "submit",
+    "submission": "submit",
     "outside": "external",
     "qualify": "eligible",
     "eligibility": "eligible",
@@ -132,6 +133,17 @@ _SYNONYMS = {
     "mandatory": "required",
     "compulsory": "required",
     "open": "open",
+    "opens": "open",
+    "opening": "open",
+    "start": "open",
+    "begin": "open",
+    "orphan": "orphaned",
+    "orphans": "orphaned",
+    "indigency": "indigent",
+    "add": "extra_doc",
+    "addition": "extra_doc",
+    "freshers": "fresher",
+    "fresher": "fresher",
     "shift": "defer",
     "postpone": "defer",
     "deferred": "defer",
@@ -139,6 +151,45 @@ _SYNONYMS = {
 }
 
 _DATE_WORD_STOP = {"january", "february", "march", "april", "may", "june", "july"}
+_PIDGIN_OUTPUT_MARKERS = {"dey", "di", "fit", "na", "no", "wey", "wetin", "go", "dem", "abeg", "gats"}
+
+_STEP_TEMPLATES: Tuple[Tuple[str, str, str], ...] = (
+    (
+        "N09-R03",
+        "Pay NGN 3,000 for di Late Student ID Card Re-issuance Fee at Bursary Block B and collect di replacement slip [N09-R03].",
+        "Pay the NGN 3,000 Late Student ID Card Re-issuance Fee at Bursary Block B and obtain the replacement slip [N09-R03].",
+    ),
+    (
+        "N01-P02",
+        "Attach valid ZIT Student ID (or replacement slip), 2025/2026 Tuition Fee Receipt, and signed HOD Attestation Letter [N01-P02].",
+        "Attach your valid ZIT Student ID card (or replacement slip), 2025/2026 Tuition Fee Receipt, and signed HOD Attestation Letter [N01-P02].",
+    ),
+    (
+        "N06-P01",
+        "Add either High Court Sworn Affidavit of Financial Hardship OR signed LGA/Ward Head Indigency Letter (within 6 months) [N06-P01].",
+        "Include either a High Court Sworn Affidavit of Financial Hardship or a signed LGA/Ward Head Indigency Letter issued within the last 6 months [N06-P01].",
+    ),
+    (
+        "N07-P01",
+        "Upload readable PDF files wey no pass 5 MB per file on ZIT Bursary Portal, or visit Block B Room 14 (Mon–Fri, 9 AM–3 PM) [N07-P01].",
+        "Upload all documents as readable PDFs not exceeding 5 MB per file on the ZIT Portal, or visit Block B, Room 14 (Mon–Fri, 9:00 AM–3:00 PM) [N07-P01].",
+    ),
+    (
+        "N05-P01",
+        "Register BVN-linked Nigerian commercial bank account for your own legal name on ZIT portal (no use parent account) [N05-P01].",
+        "Confirm a BVN-linked Nigerian commercial bank account registered strictly in your own legal name on the ZIT Portal [N05-P01].",
+    ),
+    (
+        "N05-P02",
+        "Confirm your bank details on portal on or before 25 June 2026 once shortlist comot [N05-P02].",
+        "Confirm your bank account details on the portal on or before 25 June 2026 if shortlisted [N05-P02].",
+    ),
+    (
+        "N08-P01",
+        "Settle any Library, Lab, or Hostel hold with Bursary Clearance Unit and make sure HOD letter get signature [N08-P01].",
+        "Clear any unresolved Library, Lab, or Hostel audit holds with the Bursary Clearance Unit and ensure your HOD letter is signed [N08-P01].",
+    ),
+)
 
 _PIDGIN_PASSAGE_SUMMARIES: Dict[str, str] = {
     "N01-P01": "Form dey open 1 June 2026 and di old closing date na 14 June 2026 at 11:59 PM WAT; dem no dey collect late portal submission [N01-P01].",
@@ -193,17 +244,20 @@ def extract_passage_ids(text: str) -> List[str]:
 
 def _canonical_tokens(text: str) -> Set[str]:
     """Extract normalized policy concept tokens, aligning English and Pidgin vocabulary."""
-    raw_tokens = re.findall(r"[a-z0-9]+", (text or "").lower())
+    lowered = (text or "").lower()
+    raw_tokens = re.findall(r"[a-z0-9]+", lowered)
+    has_ledger = "ledger" in lowered
+    has_date_ctx = any(w in lowered for w in ("june", "date", "closing"))
     out: Set[str] = set()
     for tok in raw_tokens:
         if len(tok) <= 1 or tok.isdigit():
             continue
-        if "cash" == tok and "ledger" in (text or "").lower():
+        if tok == "cash" and has_ledger:
             continue
         if "defer" in tok:
             out.add("defer")
             continue
-        if tok == "shift" and any(w in (text or "").lower() for w in ("june", "date", "closing")):
+        if tok == "shift" and has_date_ctx:
             out.add("replaces")
             continue
         mapped = _SYNONYMS.get(tok, tok)
@@ -226,14 +280,17 @@ def _evidence_tokens(passages: Sequence[RetrievedPassage]) -> Set[str]:
     for rp in passages:
         toks |= _canonical_tokens(rp.passage.text)
         toks |= _canonical_tokens(rp.passage.title)
-    if any(rp.passage.passage_id == "N07-P01" for rp in passages):
-        toks |= {"format", "pdf", "size", "max"}
+        if rp.passage.passage_id == "N02-P01":
+            toks.add("submit")
+        elif rp.passage.passage_id == "N07-P01":
+            toks |= {"format", "pdf", "size", "max"}
     return toks
 
 
 def detect_uncovered_clauses(
     subqueries: Sequence[str],
     top_passages: Sequence[RetrievedPassage],
+    checks: Sequence[Dict[str, object]] = (),
 ) -> Tuple[List[str], List[str]]:
     """Partition sub-clauses into (covered_clauses, uncovered_clauses) using concept coverage."""
     clauses = list(subqueries[1:]) if len(subqueries) > 1 else list(subqueries)
@@ -244,23 +301,30 @@ def detect_uncovered_clauses(
     covered: List[str] = []
     uncovered: List[str] = []
     for clause in clauses:
-        terms = _canonical_tokens(clause)
+        clean_clause = clause.strip()
+        if not clean_clause:
+            continue
+        if len(clauses) == 1 and checks:
+            covered.append(clean_clause)
+            continue
+        terms = _canonical_tokens(clean_clause)
         if not terms:
-            covered.append(clause.strip())
+            covered.append(clean_clause)
             continue
         missing_terms = terms - ev_tokens
         ratio = len(terms - missing_terms) / len(terms)
-        # Missing topic noun/verb concepts (e.g., appeal, defer, refund, travel, visa) indicate gaps
         absent_topic = any(t not in {"eligible", "payout", "submit"} for t in missing_terms)
-        if ratio < 0.65 or (ratio < 0.85 and len(missing_terms) >= 1 and absent_topic):
-            if len(missing_terms) >= 1 and (ratio < 0.78 or len(missing_terms) >= 2):
-                uncovered.append(clause.strip())
-                continue
-        covered.append(clause.strip())
+        if missing_terms and (
+            ratio < 0.65
+            or (ratio < 0.85 and absent_topic and (ratio < 0.78 or len(missing_terms) >= 2))
+        ):
+            uncovered.append(clean_clause)
+            continue
+        covered.append(clean_clause)
 
     return (
-        list(dict.fromkeys(c for c in covered if c)),
-        list(dict.fromkeys(u for u in uncovered if u)),
+        list(dict.fromkeys(covered)),
+        list(dict.fromkeys(uncovered)),
     )
 
 
@@ -274,14 +338,14 @@ def _select_relevant_passages(
         return []
     keep_ids: Set[str] = set()
     for c in checks:
-        keep_ids.add(c["pid"])
-        keep_ids.update(c.get("pids", ()))
+        keep_ids.update(c["pids"])
     by_clause_tokens = [_canonical_tokens(c) for c in covered_clauses if _canonical_tokens(c)]
     for c_toks in by_clause_tokens:
         ranked = sorted(
             effective_passages,
             key=lambda rp: (
                 len(c_toks & (_canonical_tokens(rp.passage.text) | _canonical_tokens(rp.passage.title))),
+                rp.passage.passage_id in keep_ids,
                 rp.score,
             ),
             reverse=True,
@@ -318,49 +382,9 @@ def _build_next_steps(
         for c in checks
     )
     steps: List[str] = []
-
-    if "N09-R03" in ids:
-        steps.append(
-            "Pay NGN 3,000 for di Late Student ID Card Re-issuance Fee at Bursary Block B and collect di replacement slip [N09-R03]."
-            if pidgin
-            else "Pay the NGN 3,000 Late Student ID Card Re-issuance Fee at Bursary Block B and obtain the replacement slip [N09-R03]."
-        )
-    if "N01-P02" in ids:
-        steps.append(
-            "Attach valid ZIT Student ID (or replacement slip), 2025/2026 Tuition Fee Receipt, and signed HOD Attestation Letter [N01-P02]."
-            if pidgin
-            else "Attach your valid ZIT Student ID card (or replacement slip), 2025/2026 Tuition Fee Receipt, and signed HOD Attestation Letter [N01-P02]."
-        )
-    if "N06-P01" in ids:
-        steps.append(
-            "Add either High Court Sworn Affidavit of Financial Hardship OR signed LGA/Ward Head Indigency Letter (within 6 months) [N06-P01]."
-            if pidgin
-            else "Include either a High Court Sworn Affidavit of Financial Hardship or a signed LGA/Ward Head Indigency Letter issued within the last 6 months [N06-P01]."
-        )
-    if "N07-P01" in ids and not closed:
-        steps.append(
-            "Upload readable PDF files wey no pass 5 MB per file on ZIT Bursary Portal, or visit Block B Room 14 (Mon–Fri, 9 AM–3 PM) [N07-P01]."
-            if pidgin
-            else "Upload all documents as readable PDFs not exceeding 5 MB per file on the ZIT Portal, or visit Block B, Room 14 (Mon–Fri, 9:00 AM–3:00 PM) [N07-P01]."
-        )
-    if "N05-P01" in ids:
-        steps.append(
-            "Register BVN-linked Nigerian commercial bank account for your own legal name on ZIT portal (no use parent account) [N05-P01]."
-            if pidgin
-            else "Confirm a BVN-linked Nigerian commercial bank account registered strictly in your own legal name on the ZIT Portal [N05-P01]."
-        )
-    if "N05-P02" in ids:
-        steps.append(
-            "Confirm your bank details on portal on or before 25 June 2026 once shortlist comot [N05-P02]."
-            if pidgin
-            else "Confirm your bank account details on the portal on or before 25 June 2026 if shortlisted [N05-P02]."
-        )
-    if "N08-P01" in ids:
-        steps.append(
-            "Settle any Library, Lab, or Hostel hold with Bursary Clearance Unit and make sure HOD letter get signature [N08-P01]."
-            if pidgin
-            else "Clear any unresolved Library, Lab, or Hostel audit holds with the Bursary Clearance Unit and ensure your HOD letter is signed [N08-P01]."
-        )
+    for pid, pcm_step, en_step in _STEP_TEMPLATES:
+        if pid in ids and not (pid == "N07-P01" and closed):
+            steps.append(pcm_step if pidgin else en_step)
     if ("N02-P01" in ids or "N01-P01" in ids) and not closed and not steps and not has_uncovered:
         steps.append(
             "Submit completed form before closing deadline on 10 June 2026 at 11:59 PM WAT [N02-P01]."
@@ -405,8 +429,11 @@ class VerifiedResponseGenerator:
                 latency_ms=round((time.perf_counter() - start) * 1000.0, 2),
             )
 
-        effective_passages = filter_superseded_passages(top_passages)
-        covered_clauses, uncovered_clauses = detect_uncovered_clauses(clauses, effective_passages)
+        effective_passages = filter_superseded_passages(top_passages, query=query)
+        checks = analyze_policy_constraints(query, effective_passages, all_passages=top_passages)
+        covered_clauses, uncovered_clauses = detect_uncovered_clauses(
+            clauses, effective_passages, checks=checks
+        )
 
         if not covered_clauses:
             missing_desc = f"The notices do not say anything about: {'; '.join(uncovered_clauses)}."
@@ -425,20 +452,21 @@ class VerifiedResponseGenerator:
                 latency_ms=round((time.perf_counter() - start) * 1000.0, 2),
             )
 
-        checks = analyze_policy_constraints(query, effective_passages)
         selected = _select_relevant_passages(covered_clauses, effective_passages, checks)
+        if not selected and not checks and effective_passages:
+            selected = [effective_passages[0]]
         covered_tokens = _canonical_tokens(" ".join(covered_clauses))
 
         parts: List[str] = []
         already_covered_ids: Set[str] = set()
         for chk in checks:
             parts.append(chk["pcm"] if pidgin else chk["en"])
-            already_covered_ids.add(chk["pid"])
+            already_covered_ids.update(chk["pids"])
 
         # Add only passages/sentences not already stated cleanly by deterministic policy verdicts
         for rp in selected:
             pid = rp.passage.passage_id
-            if pid in already_covered_ids or any(pid in c.get("pids", ()) for c in checks):
+            if pid in already_covered_ids:
                 continue
             if checks and pid in {"N02-P01", "N03-P01", "N03-P02", "N04-P01", "N05-P01"}:
                 continue
@@ -460,7 +488,14 @@ class VerifiedResponseGenerator:
             parts.append(gap_sentence)
 
         answer = "\n".join(parts)
-        cited_ids = [pid for pid in extract_passage_ids(answer)]
+        if not answer.strip():
+            fallback_p = effective_passages[0].passage
+            answer = (
+                _PIDGIN_PASSAGE_SUMMARIES.get(fallback_p.passage_id, f"{fallback_p.text} [{fallback_p.passage_id}]")
+                if pidgin
+                else f"{fallback_p.text} [{fallback_p.passage_id}]"
+            )
+        cited_ids = extract_passage_ids(answer)
         steps = _build_next_steps(selected, checks, reply_language, has_uncovered=bool(uncovered_clauses))
         return GroundedAnswer(
             answer=answer,
@@ -500,6 +535,7 @@ class GroundedGenerator:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         dtype = torch.float16 if self.device == "cuda" else torch.bfloat16
         local_only = not ALLOW_MODEL_DOWNLOADS
+        self._verified_fallback = VerifiedResponseGenerator()
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_id, local_files_only=local_only)
         self.model = AutoModelForCausalLM.from_pretrained(
             self.model_id,
@@ -539,6 +575,45 @@ class GroundedGenerator:
             blocks.append(f"[{p.passage_id}] ({p.doc_id}, {p.date}, {p.section_or_row}{amend_tag})\n{p.text}")
         return "\n\n".join(blocks)
 
+    @staticmethod
+    def _parse_model_output(
+        raw_output: str,
+        valid_ids: Set[str],
+    ) -> Tuple[str, List[str], str, List[str]]:
+        """Parse structured JSON answer fields or recover raw text with valid passage IDs."""
+        parsed = extract_json_block(raw_output)
+        if parsed and isinstance(parsed, dict) and "answer" in parsed:
+            answer_text = str(parsed.get("answer", "")).strip()
+            raw_steps = parsed.get("next_steps") or []
+            if isinstance(raw_steps, str):
+                raw_steps = [raw_steps] if raw_steps.strip() else []
+            next_steps = [str(s).strip() for s in raw_steps if str(s).strip()][:3]
+            missing_info = str(parsed.get("missing_information") or "None").strip()
+            cited = [c for c in (parsed.get("cited_passage_ids") or []) if c in valid_ids]
+            return answer_text, next_steps, missing_info, cited
+        cited = [cid for cid in extract_passage_ids(raw_output) if cid in valid_ids]
+        return raw_output, [], "None", cited
+
+    def _timed_fallback(
+        self,
+        start_time: float,
+        query: str,
+        reply_language: ReplyLanguage,
+        top_passages: List[RetrievedPassage],
+        amendment_notes: List[str],
+        subqueries: Optional[Sequence[str]],
+    ) -> GroundedAnswer:
+        fallback = self._verified_fallback.generate(
+            query=query,
+            reply_language=reply_language,
+            top_passages=top_passages,
+            amendment_notes=amendment_notes,
+            subqueries=subqueries,
+        )
+        return fallback.model_copy(
+            update={"latency_ms": round((time.perf_counter() - start_time) * 1000.0, 2)}
+        )
+
     @torch.inference_mode()
     def generate(
         self,
@@ -550,19 +625,15 @@ class GroundedGenerator:
         max_new_tokens: int = 320,
     ) -> GroundedAnswer:
         start = time.perf_counter()
-        effective = filter_superseded_passages(top_passages)
-        covered, uncovered = detect_uncovered_clauses(subqueries or [query], effective)
+        effective = filter_superseded_passages(top_passages, query=query)
+        checks = analyze_policy_constraints(query, effective, all_passages=top_passages)
+        covered, uncovered = detect_uncovered_clauses(subqueries or [query], effective, checks=checks)
 
         if not covered:
-            return VerifiedResponseGenerator().generate(
-                query=query,
-                reply_language=reply_language,
-                top_passages=top_passages,
-                amendment_notes=amendment_notes,
-                subqueries=subqueries,
+            return self._timed_fallback(
+                start, query, reply_language, top_passages, amendment_notes, subqueries
             )
 
-        checks = analyze_policy_constraints(query, effective)
         evidence_block = self.build_evidence_block(effective, amendment_notes, checks, uncovered)
         valid_ids = {rp.passage.passage_id for rp in effective}
 
@@ -589,32 +660,14 @@ class GroundedGenerator:
         generated_ids = output_ids[0][inputs["input_ids"].shape[1] :]
         raw_output = self.tokenizer.decode(generated_ids, skip_special_tokens=True).strip()
 
-        parsed = extract_json_block(raw_output)
-        if parsed and isinstance(parsed, dict) and "answer" in parsed:
-            answer_text = str(parsed.get("answer", "")).strip()
-            raw_steps = parsed.get("next_steps") or []
-            if isinstance(raw_steps, str):
-                raw_steps = [raw_steps] if raw_steps.strip() else []
-            next_steps = [str(s).strip() for s in raw_steps if str(s).strip()][:3]
-            missing_info = str(parsed.get("missing_information") or "None").strip()
-            cited = [c for c in (parsed.get("cited_passage_ids") or []) if c in valid_ids]
-        else:
-            answer_text = raw_output
-            next_steps = []
-            missing_info = "None"
-            cited = [cid for cid in extract_passage_ids(raw_output) if cid in valid_ids]
+        answer_text, next_steps, missing_info, cited = self._parse_model_output(raw_output, valid_ids)
 
         inline_cited = [cid for cid in extract_passage_ids(answer_text) if cid in valid_ids]
-        pidgin_markers = {"dey", "di", "fit", "na", "no", "wey", "wetin", "go", "dem", "abeg", "gats"}
         answer_tokens = set(re.findall(r"[a-z]+", answer_text.lower()))
-        language_mismatch = reply_language == "Nigerian Pidgin" and len(answer_tokens & pidgin_markers) < 2
+        language_mismatch = reply_language == "Nigerian Pidgin" and len(answer_tokens & _PIDGIN_OUTPUT_MARKERS) < 2
         if not inline_cited or language_mismatch:
-            return VerifiedResponseGenerator().generate(
-                query=query,
-                reply_language=reply_language,
-                top_passages=top_passages,
-                amendment_notes=amendment_notes,
-                subqueries=subqueries,
+            return self._timed_fallback(
+                start, query, reply_language, top_passages, amendment_notes, subqueries
             )
 
         elapsed = (time.perf_counter() - start) * 1000.0
@@ -634,7 +687,7 @@ _GENERATOR_CACHE: Dict[str, object] = {}
 
 def resolve_response_mode(response_mode: Optional[str] = None) -> str:
     """Resolve and validate the selected response mode ('verified' or 'llm')."""
-    mode = (response_mode or os.getenv("CAMPUSDESK_RESPONSE_MODE", DEFAULT_RESPONSE_MODE)).lower()
+    mode = (response_mode or os.getenv("CAMPUSDESK_RESPONSE_MODE") or DEFAULT_RESPONSE_MODE).strip().lower()
     if mode not in RESPONSE_MODES:
         valid = ", ".join(sorted(RESPONSE_MODES))
         raise ValueError(f"Unknown response mode '{mode}'. Use one of: {valid}.")

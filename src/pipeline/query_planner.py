@@ -11,8 +11,9 @@ PIDGIN_MARKERS = {
 }
 
 PIDGIN_PHRASES = (
-    "i fit", "no fit", "fit still", "need carry", "go pay", "go do",
+    "i fit", "no fit", "fit still", "need carry", "go pay", "go do", "go open",
     "be di", "for dis", "wey i", "wey e", "don close", "don loss", "fit apply",
+    "which day", "make student",
 )
 
 _CLAUSE_SPLIT_RE = re.compile(
@@ -35,11 +36,12 @@ def detect_language_hint(query: str) -> str:
 def split_subqueries(query: str) -> List[str]:
     """Split multi-clause questions on genuine clause boundaries while preserving full query first."""
     clean = query.strip()
-    parts = [p.strip(" ,") for p in _CLAUSE_SPLIT_RE.split(clean)]
+    clean_base = clean.rstrip(" ?;,").lower()
+    parts = [p.strip(" ?;,") for p in _CLAUSE_SPLIT_RE.split(clean)]
     parts = [p for p in parts if len(p) >= 6]
     ordered = [clean]
     for part in parts:
-        if part.lower() != clean.lower() and part not in ordered:
+        if part.lower() != clean_base and part not in ordered:
             ordered.append(part)
     return ordered[:4]
 

@@ -32,6 +32,8 @@ PIDGIN_LEXICAL_MAP: Dict[str, List[str]] = {
     "clear": ["cleared", "clearance", "hold"],
     "alert": ["disbursement", "payout", "bank"],
     "check": ["verification", "verify"],
+    "day": ["date", "window"],
+    "start": ["open", "window"],
 }
 
 
@@ -51,19 +53,36 @@ class BM25Index:
     def __init__(
         self,
         passages: List[PassageRecord],
-        search_texts: List[str],
+        search_texts: Optional[List[str]] = None,
         index_path: Optional[Path] = BM25_INDEX_PATH,
+        rebuild: bool = False,
     ):
         self.passages = passages
-        tokenized = [tokenize_with_expansion(t) for t in search_texts]
+        self.index_path = index_path
+        tokenized = self._load_or_build(search_texts=search_texts, rebuild=rebuild)
         self.bm25 = BM25Okapi(tokenized)
-        if index_path is not None:
-            index_path.parent.mkdir(parents=True, exist_ok=True)
+
+    def _load_or_build(
+        self,
+        search_texts: Optional[List[str]],
+        rebuild: bool,
+    ) -> List[List[str]]:
+        passage_ids = [p.passage_id for p in self.passages]
+        if not rebuild and self.index_path is not None and self.index_path.exists():
+            cached = json.loads(self.index_path.read_text(encoding="utf-8"))
+            if [entry.get("passage_id") for entry in cached] == passage_ids:
+                return [entry["tokens"] for entry in cached]
+
+        texts = search_texts if search_texts is not None else [p.text for p in self.passages]
+        tokenized = [tokenize_with_expansion(t) for t in texts]
+        if self.index_path is not None:
+            self.index_path.parent.mkdir(parents=True, exist_ok=True)
             payload = [
                 {"passage_id": p.passage_id, "tokens": toks}
-                for p, toks in zip(passages, tokenized)
+                for p, toks in zip(self.passages, tokenized)
             ]
-            index_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            self.index_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        return tokenized
 
     def score_normalized(self, query: str) -> np.ndarray:
         raw = np.array(self.bm25.get_scores(tokenize_with_expansion(query)), dtype=np.float32)

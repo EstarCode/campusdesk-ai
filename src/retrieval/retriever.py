@@ -35,6 +35,7 @@ class HybridRetriever:
             passages=self.passages,
             search_texts=search_texts,
             index_path=bm25_path,
+            rebuild=rebuild,
         )
 
     def retrieve(
@@ -67,4 +68,10 @@ def get_retriever(rebuild: bool = False) -> HybridRetriever:
     if _RETRIEVER_INSTANCE is None or rebuild:
         _RETRIEVER_INSTANCE = HybridRetriever(rebuild=rebuild)
     return _RETRIEVER_INSTANCE
+
+
+def clear_retriever_cache() -> None:
+    """Release cached retriever instance from memory."""
+    global _RETRIEVER_INSTANCE
+    _RETRIEVER_INSTANCE = None
 
