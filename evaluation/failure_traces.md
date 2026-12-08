@@ -4,7 +4,7 @@ Diagnostic record of failures observed on the baseline LLM run (`evaluation/actu
 
 ---
 
-## Baseline Metrics (`e2e_results.jsonl`, n=24)
+## Baseline Metrics (`evaluation/actual_outputs/e2e_results.jsonl`, n=24)
 
 | Metric | Result |
 |---|---|
@@ -32,9 +32,9 @@ Retrieval returned required evidence in top-3 for all 20 answerable and partly a
   Cited Passage IDs: N01-P02, N01-P01, N02-P01
   ```
   Resulted in `cited_passage_ids: []` and warning `"Answer made material claims with zero verified passage citations."`
-- **Root Cause:** `Qwen2.5-0.5B-Instruct` failed JSON formatting under Pidgin instructions on 10 of 12 Pidgin prompts, and plain-text outputs fell back to empty citations because `citation_validator.py` did not parse `Cited Passage IDs:` headers.
-- **Fixes Applied:** Added header-tolerant fallback parsing (`extract_passage_ids`) in `answer_generator.py` / `citation_validator.py`, tightened prompt constraints, raised the CPU LLM option to `Qwen2.5-1.5B-Instruct`, and introduced the default `verified` bilingual synthesizer.
-- **Observed Outcome:** Valid citations rose from `7/24` to `20/24` in `retest_results.jsonl`, and `verified_results.jsonl` reached `20/20` answerable support with `12/12` cross-language parity.
+- **Root Cause:** `Qwen2.5-0.5B-Instruct` failed JSON formatting under Pidgin instructions on 10 of 12 Pidgin prompts, and plain-text outputs fell back to empty citations because `src/grounding/citation_validator.py` did not parse `Cited Passage IDs:` headers.
+- **Fixes Applied:** Added header-tolerant fallback parsing (`extract_passage_ids`) in `src/generation/answer_generator.py` and `src/grounding/citation_validator.py`, tightened prompt constraints, raised the CPU LLM option to `Qwen2.5-1.5B-Instruct`, and introduced the default `verified` bilingual synthesizer.
+- **Observed Outcome:** Valid citations rose from `7/24` to `20/24` in `evaluation/retest_outputs/retest_results.jsonl`, and `evaluation/verified_outputs/verified_results.jsonl` reached `20/20` answerable support with `12/12` cross-language parity.
 
 ---
 
@@ -52,10 +52,10 @@ Retrieval returned required evidence in top-3 for all 20 answerable and partly a
 
 ## Trace 3 — Unknown Fabrication & Whisper Pidgin Negation Flip (`P09-EN`, `P11-EN`, `V04`)
 
-- **Stage:** Boundary handling (`answer_generator.py`) and Speech ASR (`src/speech/transcription.py`)
+- **Stage:** Boundary handling (`src/generation/answer_generator.py`) and Speech ASR (`src/speech/transcription.py`)
 - **Cases:**
   - `P09-EN` (*late appeal process*) & `P11-EN` (*off-campus IT hostel refund*): Neither topic is covered in `N01`–`N09`, yet small LLMs fabricated affirmative/negative policies (`1/8` unknown handling).
   - `V04` (Nigerian Pidgin audio): Intended phrase `"if deadline don pass"` (*has already passed*) transcribed via `openai/whisper-small` as `"if deadline don't pass"` (*has not passed*).
 - **Root Cause:** Unconstrained small LMs extrapolated beyond top-3 evidence on silent clauses; Whisper mapped the Pidgin perfective aspect marker `don` to English `don't`.
 - **Fixes Applied:** Added clause-level coverage gating (`detect_uncovered_clauses()`) to abstain or flag gaps with empty citations/steps when unsupported, and wired `app.py` to place Whisper output into an editable text composer (instead of auto-submitting voice directly) alongside `delete_after=True`.
-- **Observed Outcome:** `Handling Unknowns` improved from `1/8` to `8/8` in `verified_results.jsonl`, and users can review/edit voice transcripts in the composer before submission.
+- **Observed Outcome:** `Handling Unknowns` improved from `1/8` to `8/8` in `evaluation/verified_outputs/verified_results.jsonl`, and users can review/edit voice transcripts in the composer before submission.

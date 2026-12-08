@@ -47,14 +47,14 @@ Bilingual (English and Nigerian Pidgin) text and voice Retrieval-Augmented Gener
 |---|---|
 | `app.py` | Gradio conversational UI (`Auto` language detection, unified text/mic composer, collapsible `Sources` drawer) |
 | `src/` | Pipeline modules, schemas, config (`.env` / `SPACE_ID` aware), and metric utilities |
-| `data/` | Synthetic ZIT raw PDFs (`N01`–`N08`), fee schedule CSV (`N09`), `passages.jsonl`, `source_manifest.csv`, `intent_dataset.csv` |
-| `artifacts/` | Saved TF-IDF baseline (`baseline/`), fine-tuned Afro-XLM-R checkpoint (`fine_tuned/`), and `classifier_comparison.json` |
-| `indexes/` | Precomputed `passage_embeddings.npz` and `bm25_corpus.json` |
-| `evaluation/` | 24 held-out prompts (`gold_answers.json`), voice WAV fixtures (`voice_records/`), run logs, `failure_traces.md`, and `recompute_metrics.py` |
-| `notebooks/` | Self-contained Colab and local runner (`CampusDesk_AI_Colab.ipynb`) |
-| `scripts/` | Build, training, evaluation, and PDF report (`build_report.py`) scripts |
+| `data/` | `data/raw/pdf/` (`N01`–`N08`), `data/raw/csv/bursary_fees_and_tiers.csv` (`N09`), `data/processed/passages.jsonl`, `data/manifests/source_manifest.csv`, `data/intent_dataset.csv` |
+| `artifacts/` | Saved TF-IDF baseline (`artifacts/baseline/`), fine-tuned Afro-XLM-R checkpoint (`artifacts/fine_tuned/`), and `artifacts/classifier_comparison.json` |
+| `indexes/` | Precomputed `indexes/passage_embeddings.npz` and `indexes/bm25_corpus.json` |
+| `evaluation/` | 24 held-out prompts (`evaluation/gold_answers.json`), voice WAV fixtures (`evaluation/voice_records/`), run logs, `evaluation/failure_traces.md`, and `evaluation/recompute_metrics.py` |
+| `notebooks/` | Self-contained Colab and local notebook (`notebooks/CampusDesk_AI_Colab.ipynb`) |
+| `scripts/` | Build, training, evaluation, and PDF report (`scripts/build_report.py`) scripts |
 | `tests/` | Unit and integration test suite (`pytest`) |
-| `report/` | Compiled 2-page report (`technical_report.pdf`) |
+| `report/` | Compiled 2-page report (`report/technical_report.pdf`) |
 
 ---
 
@@ -111,11 +111,11 @@ Open `http://127.0.0.1:7860`. Models load from local cache by default (`CAMPUSDE
 
 Evaluated across 12 prompt pairs (5 direct, 3 cross-document/amendment, 2 partly answerable, 2 unanswerable) in English and Nigerian Pidgin.
 
-| Run (`evaluation/`) | Recall@3 | Valid Citations | Supported Answers | Handling Unknowns | Cross-Lang Parity | Mean Latency |
+| Run | Recall@3 | Valid Citations | Supported Answers | Handling Unknowns | Cross-Lang Parity | Mean Latency |
 |---|---:|---:|---:|---:|---:|---:|
-| Baseline LLM (`actual_outputs/e2e_results.jsonl`, `Qwen2.5-0.5B`) | `1.0000` (20/20) | `7/24` (`29.2%`) | `4/20` (`20.0%`) | `1/8` (`12.5%`) | `1/12` (`8.3%`) | `45.25s` |
-| Retest LLM (`retest_outputs/retest_results.jsonl`, `Qwen2.5-1.5B`) | `1.0000` (20/20) | `20/24` (`83.3%`) | `8/20` (`40.0%`) | `1/8` (`12.5%`) | `3/12` (`25.0%`) | `203.79s` |
-| Verified Default (`verified_outputs/verified_results.jsonl`) | `1.0000` (20/20) | `20/20` answerable (`0/4` abstained) | `20/20` (`100.0%`) | `8/8` (`100.0%`) | `12/12` (`100.0%`) | `0.14s` |
+| Baseline LLM (`evaluation/actual_outputs/e2e_results.jsonl`, `Qwen2.5-0.5B`) | `1.0000` (20/20) | `7/24` (`29.2%`) | `4/20` (`20.0%`) | `1/8` (`12.5%`) | `1/12` (`8.3%`) | `45.25s` |
+| Retest LLM (`evaluation/retest_outputs/retest_results.jsonl`, `Qwen2.5-1.5B`) | `1.0000` (20/20) | `20/24` (`83.3%`) | `8/20` (`40.0%`) | `1/8` (`12.5%`) | `3/12` (`25.0%`) | `203.79s` |
+| Verified Default (`evaluation/verified_outputs/verified_results.jsonl`) | `1.0000` (20/20) | `20/20` answerable (`0/4` abstained) | `20/20` (`100.0%`) | `8/8` (`100.0%`) | `12/12` (`100.0%`) | `0.14s` |
 
 > **Scope Note:** All metrics above are measured on the synthetic ZIT held-out suite (`evaluation/gold_answers.json`). Default `verified` mode relies on rule-scoped synthesis and constraint checks rather than open-ended generation, which avoids CPU timeouts and unknown fabrication at the cost of fixed phrasing templates. Diagnostic notes on earlier LLM and Whisper ASR errors are recorded in [`evaluation/failure_traces.md`](evaluation/failure_traces.md).
 

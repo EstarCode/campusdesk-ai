@@ -26,8 +26,10 @@ Synthetic bilingual (English and Nigerian Pidgin) dataset for intent classificat
 | File | Description |
 |---|---|
 | `intent_dataset.csv` | 136 labelled intent requests across 4 classes (`88` train / `24` val / `24` test) |
-| `passages.jsonl` | 17 passages chunked from 9 synthetic policy sources (`N01-P01` through `N09-R06`) |
-| `source_manifest.csv` | Document metadata, versions, formats, and amendment links (`N02 -> N01`, `N04 -> N03`) |
+| `processed/passages.jsonl` | 17 passages chunked from 9 synthetic policy sources (`N01-P01` through `N09-R06`) |
+| `manifests/source_manifest.csv` | Document metadata, versions, formats, and amendment links (`N02 -> N01`, `N04 -> N03`) |
+| `raw/pdf/` | 8 synthetic ZIT bursary PDF notices (`N01`–`N08`) |
+| `raw/csv/bursary_fees_and_tiers.csv` | Synthetic ZIT fee and grant tier schedule (`N09`) |
 
 ## Split & Class Distribution
 

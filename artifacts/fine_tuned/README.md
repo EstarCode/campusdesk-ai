@@ -70,14 +70,16 @@ from transformers import pipeline
 
 clf = pipeline(
     "text-classification",
-    model="Estarcode/campusdesk-ai-intent-classifier",
-    tokenizer="Estarcode/campusdesk-ai-intent-classifier",
+    model="artifacts/fine_tuned",
+    tokenizer="artifacts/fine_tuned",
     top_k=1,
 )
 
 result = clf("When is the deadline to submit bursary documents?")[0][0]
 print(result["label"], round(result["score"], 4))
 ```
+
+*(Also published on Hugging Face Hub as `Estarcode/campusdesk-ai-intent-classifier`.)*
 
 ## Limitations
 
