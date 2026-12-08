@@ -113,3 +113,30 @@ def test_real_world_edge_cases_in_english_and_pidgin(
     assert expected_snippet.lower() in resp.grounded.answer.lower()
     assert expected_citation in resp.grounded.cited_passage_ids
     assert resp.grounded.missing_information == "None"
+
+
+@pytest.mark.parametrize(
+    ("query", "lang", "expected_snippet", "expected_citation"),
+    [
+        ("What is the deadline?", "English", "10 June 2026", "N02-P01"),
+        ("Tell me the deadlines", "English", "10 June 2026", "N02-P01"),
+        ("When is the closing date for applying?", "English", "10 June 2026", "N02-P01"),
+        ("Until when can I submit my form?", "English", "10 June 2026", "N02-P01"),
+        ("When does the bursary open and close?", "English", "10 June 2026", "N02-P01"),
+        ("What is the deadline for confirming bank details?", "English", "25 June 2026", "N05-P02"),
+        ("List all papers needed to apply", "English", "Tuition Fee Receipt", "N01-P02"),
+        ("When will I receive my money?", "English", "21 working days", "N05-P02"),
+        ("Why would an application be rejected?", "English", "disqualified", "N08-P01"),
+        ("What happens if I lost my ID card?", "English", "3,000", "N09-R03"),
+    ],
+)
+def test_natural_user_queries_do_not_falsely_abstain(
+    query: str,
+    lang: str,
+    expected_snippet: str,
+    expected_citation: str,
+):
+    resp = answer_question(query, reply_language=lang, response_mode="verified")
+    assert expected_snippet.lower() in resp.grounded.answer.lower()
+    assert expected_citation in resp.grounded.cited_passage_ids
+    assert resp.grounded.missing_information == "None"

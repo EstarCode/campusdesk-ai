@@ -10,12 +10,17 @@ from src.config import BM25_INDEX_PATH
 from src.schemas import PassageRecord
 
 PIDGIN_LEXICAL_MAP: Dict[str, List[str]] = {
-    "moni": ["money", "fee", "ngn", "grant", "stipend"],
+    "moni": ["money", "fee", "ngn", "grant", "stipend", "disbursement", "payout"],
+    "money": ["fee", "ngn", "grant", "stipend", "disbursement", "payout", "paid"],
     "paper": ["document", "documents", "letter", "receipt", "id"],
     "papers": ["document", "documents", "letter", "receipt", "id"],
     "carry": ["attach", "submit", "upload"],
     "apply": ["application", "submit", "portal"],
+    "form": ["application", "closing", "deadline", "portal", "submit"],
+    "until": ["closing", "close", "deadline", "date", "amendment"],
     "loss": ["lost", "missing", "replacement", "re-issuance"],
+    "lost": ["loss", "missing", "replacement", "re-issuance"],
+    "id": ["student", "card", "replacement"],
     "comot": ["published", "released"],
     "wey": ["which", "that"],
     "papa": ["parent", "guardian", "third-party"],
@@ -29,9 +34,17 @@ PIDGIN_LEXICAL_MAP: Dict[str, List[str]] = {
     "pass": ["exceeding", "maximum"],
     "clear": ["cleared", "clearance", "hold"],
     "alert": ["disbursement", "payout", "bank"],
+    "receive": ["disbursed", "disbursement", "payout", "paid", "bank"],
     "check": ["verification", "verify"],
     "day": ["date", "window"],
     "start": ["open", "window"],
+    "deadline": ["closing", "date", "amendment", "window"],
+    "deadlines": ["closing", "date", "amendment", "window"],
+    "close": ["closing", "deadline", "date"],
+    "closing": ["close", "deadline", "date", "until", "submit"],
+    "closes": ["closing", "deadline", "date"],
+    "cost": ["fee", "charge", "ngn", "free"],
+    "rejected": ["rejected", "disqualified", "rejection", "hold"],
 }
 
 

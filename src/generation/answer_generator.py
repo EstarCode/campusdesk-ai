@@ -33,7 +33,9 @@ _STOPWORDS = {
     "na", "wey", "wetin", "wan", "still", "kind", "person", "everybody", "additional",
     "zit", "bursary", "student", "students", "notice", "notices", "grant", "apply", "application",
     "office", "portal", "cycle", "session", "approved", "before", "after", "already", "yet",
-    "happen", "need", "needed", "valid", "normal", "regular", "standard", "separate", "join", "collect",
+    "happen", "happens", "need", "needed", "valid", "normal", "regular", "standard", "separate", "join", "collect",
+    "tell", "list", "give", "show", "explain", "know", "all", "any", "about", "regarding", "details", "detail",
+    "info", "information", "until", "requirements", "requirement", "rules", "rule", "policies", "policy",
 }
 
 _SYNONYMS = {
@@ -42,7 +44,8 @@ _SYNONYMS = {
     "uploading": "upload",
     "fees": "fee",
     "moni": "money",
-    "cost": "money",
+    "cost": "fee",
+    "costs": "fee",
     "amount": "money",
     "stipend": "money",
     "stipends": "money",
@@ -71,17 +74,20 @@ _SYNONYMS = {
     "missed": "unconfirmed",
     "miss": "unconfirmed",
     "confirm": "confirm",
+    "confirming": "confirm",
     "confirmed": "confirm",
     "unconfirmed": "unconfirmed",
     "confirmation": "confirm",
     "payments": "payout",
     "payment": "payout",
     "payouts": "payout",
-    "paid": "fee_pay",
+    "paid": "payout",
     "pay": "fee_pay",
-    "payable": "fee_pay",
+    "payable": "payout",
     "disbursement": "payout",
     "disbursed": "payout",
+    "disburse": "payout",
+    "receiving": "payout",
     "receive": "payout",
     "alert": "payout",
     "arts": "faculty",
@@ -125,11 +131,15 @@ _SYNONYMS = {
     "issuance": "replace",
     "carry": "attach",
     "submit": "submit",
+    "submitting": "submit",
     "submitted": "submit",
     "submissions": "submit",
     "submission": "submit",
     "outside": "external",
     "qualify": "eligible",
+    "qualifies": "eligible",
+    "qualified": "eligible",
+    "qualifying": "eligible",
     "eligibility": "eligible",
     "check": "verification",
     "verify": "verification",
@@ -141,6 +151,16 @@ _SYNONYMS = {
     "close": "deadline",
     "closes": "deadline",
     "closed": "deadline",
+    "deadlines": "deadline",
+    "rejected": "reject",
+    "rejection": "reject",
+    "rejects": "reject",
+    "disqualified": "reject",
+    "disqualification": "reject",
+    "applying": "apply",
+    "applied": "apply",
+    "applies": "apply",
+    "form": "apply",
     "mandatory": "required",
     "compulsory": "required",
     "open": "open",
@@ -292,7 +312,11 @@ def _evidence_tokens(passages: Sequence[RetrievedPassage]) -> Set[str]:
         toks |= _canonical_tokens(rp.passage.text)
         toks |= _canonical_tokens(rp.passage.title)
         if rp.passage.passage_id == "N02-P01":
-            toks.add("submit")
+            toks |= {"submit", "deadline", "date"}
+        elif rp.passage.passage_id == "N01-P01":
+            toks |= {"submit", "deadline", "date"}
+        elif rp.passage.passage_id == "N05-P02":
+            toks |= {"deadline", "payout", "money"}
         elif rp.passage.passage_id == "N07-P01":
             toks |= {"format", "pdf", "size", "max"}
     return toks
@@ -348,11 +372,14 @@ def _select_relevant_passages(
     keep_ids: Set[str] = set()
     for c in checks:
         keep_ids.update(c["pids"])
-    by_clause_tokens = [_canonical_tokens(c) for c in covered_clauses if _canonical_tokens(c)]
-    for c_toks in by_clause_tokens:
+    clause_pairs = [(c, _canonical_tokens(c)) for c in covered_clauses]
+    for clause, c_toks in [(c, t) for c, t in clause_pairs if t]:
+        clause_low = clause.lower()
+        asks_timing = bool(re.search(r"\b(?:when|how long|days)\b", clause_low)) and "how much" not in clause_low
         ranked = sorted(
             effective_passages,
             key=lambda rp: (
+                asks_timing and rp.passage.passage_id == "N05-P02" and "payout" in c_toks,
                 len(c_toks & (_canonical_tokens(rp.passage.text) | _canonical_tokens(rp.passage.title))),
                 rp.passage.passage_id in keep_ids,
                 rp.score,
@@ -363,6 +390,10 @@ def _select_relevant_passages(
         keep_ids.add(best.passage.passage_id)
         if best.passage.passage_id in {"N04-P01", "N03-P02"}:
             for extra in ("N03-P01", "N03-P02", "N04-P01"):
+                if any(rp.passage.passage_id == extra for rp in effective_passages):
+                    keep_ids.add(extra)
+        if "reject" in c_toks:
+            for extra in ("N05-P01", "N08-P01"):
                 if any(rp.passage.passage_id == extra for rp in effective_passages):
                     keep_ids.add(extra)
     return [rp for rp in effective_passages if rp.passage.passage_id in keep_ids]

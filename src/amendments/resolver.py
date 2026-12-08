@@ -155,22 +155,44 @@ def _check_application_dates(
     all_by_id: Dict[str, PassageRecord],
 ) -> List[Dict[str, object]]:
     closing_id = "N02-P01" if "N02-P01" in by_id else ("N01-P01" if "N01-P01" in by_id else None)
+    effective_closing_id = "N02-P01" if "N02-P01" in all_by_id else closing_id
     date_topic = any(
-        w in q_low for w in ("apply", "submit", "submission", "closing", "close", "deadline", "open", "window")
+        w in q_low for w in ("apply", "applying", "submit", "submission", "closing", "close", "closes", "deadline", "deadlines", "open", "window", "until")
     )
     query_dates = _extract_query_dates(query)
     asks_opening = any(w in q_low for w in ("open", "opening", "begin", "start"))
+    asks_closing = any(w in q_low for w in ("close", "closing", "closes", "deadline", "deadlines", "until"))
     asks_desk_hours = any(w in q_low for w in ("desk", "room", "hours", "physical", "block b"))
     if asks_opening and not asks_desk_hours and not query_dates and "N01-P01" in all_by_id:
-        closing_note_en = f" and closes on 10 June 2026 at 11:59 PM WAT [{closing_id}]" if closing_id and closing_id != "N01-P01" else ""
-        closing_note_pcm = f" and e dey close on 10 June 2026 at 11:59 PM WAT [{closing_id}]" if closing_id and closing_id != "N01-P01" else ""
-        pids = ["N01-P01", closing_id] if closing_id and closing_id != "N01-P01" else ["N01-P01"]
+        show_closing = asks_closing and effective_closing_id and effective_closing_id != "N01-P01"
+        closing_note_en = f" and close on 10 June 2026 at 11:59 PM WAT [{effective_closing_id}]" if show_closing else ""
+        closing_note_pcm = f" and e dey close on 10 June 2026 at 11:59 PM WAT [{effective_closing_id}]" if show_closing else ""
+        pids = ["N01-P01", effective_closing_id] if show_closing else ["N01-P01"]
         return [
             {
                 "pids": pids,
                 "en": f"Applications for the 2026 ZIT Bursary open on 1 June 2026 [N01-P01]{closing_note_en}.",
                 "pcm": f"ZIT 2026 bursary portal dey open on 1 June 2026 [N01-P01]{closing_note_pcm}.",
                 "prompt_hint": "OPENING CHECK: Bursary application window opens 1 June 2026 [N01-P01].",
+            }
+        ]
+
+    if (
+        asks_closing
+        and not query_dates
+        and not asks_desk_hours
+        and "bank" not in q_low
+        and "shortlist" not in q_low
+        and "unlock" not in q_low
+        and effective_closing_id == "N02-P01"
+        and closing_id is not None
+    ):
+        return [
+            {
+                "pids": ["N02-P01"],
+                "en": "Applications for the 2026 ZIT Bursary close on 10 June 2026 at 11:59 PM WAT (Notice N02 replaces the earlier 14 June 2026 date) [N02-P01].",
+                "pcm": "Application for 2026 ZIT Bursary dey close on 10 June 2026 at 11:59 PM WAT (Notice N02 shift am back from 14 June 2026) [N02-P01].",
+                "prompt_hint": "DATE CHECK: Application closing deadline is 10 June 2026 at 11:59 PM WAT [N02-P01].",
             }
         ]
 

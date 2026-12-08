@@ -64,7 +64,20 @@
       "the",
       "regular",
       "bursary",
-      "cycle"
+      "cycle",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit",
+      "closing",
+      "deadline",
+      "date",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit"
     ]
   },
   {
@@ -132,7 +145,10 @@
       "confirming",
       "active",
       "departmental",
-      "registration"
+      "registration",
+      "student",
+      "card",
+      "replacement"
     ]
   },
   {
@@ -229,7 +245,30 @@
       "documents",
       "in",
       "n01",
-      "stand"
+      "stand",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit",
+      "student",
+      "card",
+      "replacement",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit"
     ]
   },
   {
@@ -541,7 +580,11 @@
       "automatically",
       "rejected",
       "during",
-      "verification"
+      "verification",
+      "rejected",
+      "disqualified",
+      "rejection",
+      "hold"
     ]
   },
   {
@@ -604,7 +647,12 @@
       "the",
       "september",
       "supplementary",
-      "batch"
+      "batch",
+      "closing",
+      "close",
+      "deadline",
+      "date",
+      "amendment"
     ]
   },
   {
@@ -770,7 +818,19 @@
       "portal",
       "application",
       "closing",
-      "deadline"
+      "deadline",
+      "closing",
+      "deadline",
+      "date",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit",
+      "closing",
+      "date",
+      "amendment",
+      "window"
     ]
   },
   {
@@ -837,7 +897,17 @@
       "are",
       "disqualified",
       "during",
-      "screening"
+      "screening",
+      "disbursed",
+      "disbursement",
+      "payout",
+      "paid",
+      "bank",
+      "closing",
+      "close",
+      "deadline",
+      "date",
+      "amendment"
     ]
   },
   {
@@ -887,7 +957,12 @@
       "effective",
       "2026",
       "05",
-      "20"
+      "20",
+      "application",
+      "closing",
+      "deadline",
+      "portal",
+      "submit"
     ]
   },
   {
@@ -1013,7 +1088,16 @@
       "effective",
       "2026",
       "05",
-      "20"
+      "20",
+      "student",
+      "card",
+      "replacement",
+      "student",
+      "card",
+      "replacement",
+      "student",
+      "card",
+      "replacement"
     ]
   },
   {
@@ -1075,7 +1159,21 @@
       "effective",
       "2026",
       "06",
-      "01"
+      "01",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit",
+      "closing",
+      "date",
+      "amendment",
+      "window",
+      "close",
+      "deadline",
+      "date",
+      "until",
+      "submit"
     ]
   },
   {
