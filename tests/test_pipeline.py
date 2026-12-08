@@ -7,10 +7,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.config import GOLD_ANSWERS_PATH
+from src.config import GOLD_ANSWERS_PATH, _load_dotenv
 from src.evaluation.metrics import compute_aggregates
 from src.generation.answer_generator import extract_json_block
 from src.pipeline.query_planner import plan_query
+from src.retrieval.reranker import rerank_passages
 from src.speech.transcription import SpeechTranscriber
 
 
@@ -19,6 +20,21 @@ def test_query_planner_splits_multipart_and_detects_pidgin():
     assert qp.is_multipart is True
     assert len(qp.subqueries) >= 2
     assert qp.detected_language_hint == "Nigerian Pidgin"
+
+    single = plan_query("Which day bursary portal go open make student start apply?")
+    assert single.is_multipart is False
+    assert len(single.subqueries) == 1
+    assert single.detected_language_hint == "Nigerian Pidgin"
+
+
+def test_dotenv_loader_and_empty_reranker(tmp_path: Path, monkeypatch):
+    env_file = tmp_path / ".env"
+    env_file.write_text("CAMPUSDESK_TEST_VAR=hello_world\n# comment\n", encoding="utf-8")
+    monkeypatch.delenv("CAMPUSDESK_TEST_VAR", raising=False)
+    _load_dotenv(env_file)
+    import os
+    assert os.environ["CAMPUSDESK_TEST_VAR"] == "hello_world"
+    assert rerank_passages([], [], []) == []
 
 
 def test_heldout_pair_distribution():

@@ -82,3 +82,27 @@ def test_response_mode_validation_is_explicit():
     assert resolve_response_mode("llm") == "llm"
     with pytest.raises(ValueError, match="Unknown response mode"):
         resolve_response_mode("unsafe")
+
+
+@pytest.mark.parametrize(
+    ("query", "lang", "expected_snippet", "expected_citation"),
+    [
+        ("Which day bursary portal go open make student start apply?", "Nigerian Pidgin", "1 June 2026", "N01-P01"),
+        ("Can I apply on 28 May 2026?", "English", "1 June 2026", "N01-P01"),
+        ("Can I still submit my application on 10 June 2026?", "English", "Yes", "N02-P01"),
+        ("I be orphan student, which extra paper I gats add join di normal documents?", "Nigerian Pidgin", "Affidavit", "N06-P01"),
+        ("Fresher wey dey 100 level Engineering fit apply?", "Nigerian Pidgin", "No", "N03-P01"),
+        ("If I get 250,000 naira external scholarship, I fit still collect ZIT bursary?", "Nigerian Pidgin", "No", "N03-P02"),
+    ],
+)
+def test_real_world_edge_cases_in_english_and_pidgin(
+    query: str,
+    lang: str,
+    expected_snippet: str,
+    expected_citation: str,
+):
+    resp = answer_question(query, reply_language=lang, response_mode="verified")
+    assert resp.grounded.answer.strip() != ""
+    assert expected_snippet.lower() in resp.grounded.answer.lower()
+    assert expected_citation in resp.grounded.cited_passage_ids
+    assert resp.grounded.missing_information == "None"

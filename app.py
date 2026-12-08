@@ -1,6 +1,7 @@
 """CampusDesk AI — Gradio Bilingual & Voice Campus Bursary Helpdesk."""
 
 import json
+import logging
 from typing import Tuple
 
 import gradio as gr
@@ -8,6 +9,8 @@ import gradio as gr
 from src.config import DEFAULT_DEPLOYED_CLASSIFIER, DEFAULT_RESPONSE_MODE, LANGUAGE_CHOICES
 from src.pipeline.orchestrator import answer_question
 from src.speech.transcription import get_transcriber
+
+logger = logging.getLogger(__name__)
 
 PRIVACY_NOTICE = (
     "**Privacy & Safe-Testing Notice:** Voice notes recorded or uploaded in this app are "
@@ -22,6 +25,62 @@ def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
     transcriber = get_transcriber()
     transcript, status_msg, _ = transcriber.transcribe(audio_filepath, delete_after=True)
     return transcript, status_msg
+
+
+def _format_answer_markdown(resp) -> str:
+    """Format grounded response answer, checklist, missing-info callout, and citations."""
+    lines = [f"### Answer ({resp.reply_language})\n", resp.grounded.answer]
+    if resp.grounded.next_steps:
+        lines.append("\n### Next Steps Checklist")
+        lines.extend(f"- [ ] {step}" for step in resp.grounded.next_steps)
+    if resp.grounded.missing_information and resp.grounded.missing_information.lower() != "none":
+        lines.append(f"\n> **Missing / Unsettled Information:** {resp.grounded.missing_information}")
+    if resp.grounded.cited_passage_ids:
+        lines.append(
+            f"\n**Cited Passages:** {', '.join(f'`{cid}`' for cid in resp.grounded.cited_passage_ids)}"
+        )
+    if resp.grounded.citation_warnings:
+        lines.append(f"\n*Grounding validator note:* {'; '.join(resp.grounded.citation_warnings)}")
+    return "\n".join(lines)
+
+
+def _format_trace_markdown(resp) -> str:
+    """Format diagnostic intent, query-plan, retrieval-score, and amendment trace."""
+    trace_lines = [
+        f"- **Classifier Used:** `{resp.intent.model_used}`",
+        f"- **Predicted Intent:** `{resp.intent.label}` (`{resp.intent.confidence:.2%}`, `{resp.intent.latency_ms:.1f} ms`)",
+        f"- **Query Plan:** multi-part=`{resp.query_plan.is_multipart}`, detected_hint=`{resp.query_plan.detected_language_hint}`, subqueries=`{resp.query_plan.subqueries}`",
+        f"- **Intent Probabilities:** `{json.dumps({k: round(v, 3) for k, v in resp.intent.probabilities.items()})}`",
+        f"- **Total Pipeline Latency:** `{resp.total_latency_ms:.0f} ms` (Generator: `{resp.grounded.latency_ms:.0f} ms`)",
+        "\n**Top-3 Retrieved Passages (Hybrid Dense + BM25 + Soft Intent Bonus):**",
+    ]
+    for rp in resp.top_passages:
+        trace_lines.append(
+            f"{rp.rank}. **`{rp.passage.passage_id}`** ({rp.passage.doc_id}, {rp.passage.date}) — "
+            f"total=`{rp.score:.3f}` [dense=`{rp.dense_score:.3f}`, lexical=`{rp.lexical_score:.3f}`, intent_bonus=`{rp.intent_bonus:.3f}`]"
+        )
+    if resp.amendment_notes:
+        trace_lines.append("\n**Amendment Resolution Applied:**")
+        trace_lines.extend(f"- {note}" for note in resp.amendment_notes)
+    return "\n".join(trace_lines)
+
+
+def _format_passage_cards(resp) -> Tuple[str, str, str]:
+    """Render top-3 retrieved passage cards padded to 3 Gradio Markdown slots."""
+    cards = []
+    for rp in resp.top_passages:
+        p = rp.passage
+        badge = "✅ CITED IN ANSWER" if p.passage_id in resp.grounded.cited_passage_ids else "Retrieved (Top-3)"
+        amend_line = f"\n**Amends:** `{p.amends_doc_id}` — {p.amends_scope}" if p.amends_doc_id else ""
+        cards.append(
+            f"#### [{p.passage_id}] {p.title} — *{badge}*\n"
+            f"**Format:** `{p.format.upper()}` | **Date:** `{p.date}` | **Version:** `{p.version}` | "
+            f"**Location:** `{p.section_or_row}`{amend_line}\n\n"
+            f"> {p.text}"
+        )
+    while len(cards) < 3:
+        cards.append("No passage retrieved in this slot.")
+    return cards[0], cards[1], cards[2]
 
 
 def handle_ask(
@@ -42,6 +101,7 @@ def handle_ask(
             response_mode=response_mode,
         )
     except Exception:
+        logger.exception("Failed to process CampusDesk query")
         return (
             "### CampusDesk is temporarily unavailable\n"
             "Please try again in a moment. If the problem continues, contact the Bursary Office directly.",
@@ -51,57 +111,8 @@ def handle_ask(
             "",
         )
 
-    lines = [f"### Answer ({resp.reply_language})\n", resp.grounded.answer]
-    if resp.grounded.next_steps:
-        lines.append("\n### Next Steps Checklist")
-        for step in resp.grounded.next_steps:
-            lines.append(f"- [ ] {step}")
-    if resp.grounded.missing_information and resp.grounded.missing_information.lower() != "none":
-        lines.append(f"\n> **Missing / Unsettled Information:** {resp.grounded.missing_information}")
-    if resp.grounded.cited_passage_ids:
-        lines.append(
-            f"\n**Cited Passages:** {', '.join(f'`{cid}`' for cid in resp.grounded.cited_passage_ids)}"
-        )
-    if resp.grounded.citation_warnings:
-        lines.append(f"\n*Grounding validator note:* {'; '.join(resp.grounded.citation_warnings)}")
-    answer_md = "\n".join(lines)
-
-    trace_lines = [
-        f"- **Classifier Used:** `{resp.intent.model_used}`",
-        f"- **Predicted Intent:** `{resp.intent.label}` (`{resp.intent.confidence:.2%}`, `{resp.intent.latency_ms:.1f} ms`)",
-        f"- **Query Plan:** multi-part=`{resp.query_plan.is_multipart}`, detected_hint=`{resp.query_plan.detected_language_hint}`, subqueries=`{resp.query_plan.subqueries}`",
-        f"- **Intent Probabilities:** `{json.dumps({k: round(v, 3) for k, v in resp.intent.probabilities.items()})}`",
-        f"- **Total Pipeline Latency:** `{resp.total_latency_ms:.0f} ms` (Generator: `{resp.grounded.latency_ms:.0f} ms`)",
-        "\n**Top-3 Retrieved Passages (Hybrid Dense + BM25 + Soft Intent Bonus):**",
-    ]
-    for rp in resp.top_passages:
-        trace_lines.append(
-            f"{rp.rank}. **`{rp.passage.passage_id}`** ({rp.passage.doc_id}, {rp.passage.date}) — "
-            f"total=`{rp.score:.3f}` [dense=`{rp.dense_score:.3f}`, lexical=`{rp.lexical_score:.3f}`, intent_bonus=`{rp.intent_bonus:.3f}`]"
-        )
-    if resp.amendment_notes:
-        trace_lines.append("\n**Amendment Resolution Applied:**")
-        for note in resp.amendment_notes:
-            trace_lines.append(f"- {note}")
-    trace_md = "\n".join(trace_lines)
-
-    passage_cards = []
-    for rp in resp.top_passages:
-        p = rp.passage
-        is_cited = p.passage_id in resp.grounded.cited_passage_ids
-        badge = "✅ CITED IN ANSWER" if is_cited else "Retrieved (Top-3)"
-        amend_line = f"\n**Amends:** `{p.amends_doc_id}` — {p.amends_scope}" if p.amends_doc_id else ""
-        passage_cards.append(
-            f"#### [{p.passage_id}] {p.title} — *{badge}*\n"
-            f"**Format:** `{p.format.upper()}` | **Date:** `{p.date}` | **Version:** `{p.version}` | "
-            f"**Location:** `{p.section_or_row}`{amend_line}\n\n"
-            f"> {p.text}"
-        )
-
-    while len(passage_cards) < 3:
-        passage_cards.append("No passage retrieved in this slot.")
-
-    return answer_md, trace_md, passage_cards[0], passage_cards[1], passage_cards[2]
+    p1, p2, p3 = _format_passage_cards(resp)
+    return _format_answer_markdown(resp), _format_trace_markdown(resp), p1, p2, p3
 
 
 def build_demo() -> gr.Blocks:
@@ -164,13 +175,13 @@ def build_demo() -> gr.Blocks:
             with gr.Column(scale=7):
                 answer_out = gr.Markdown(label="Grounded Guidance & Checklist")
                 with gr.Accordion("Technical trace (for support and testing)", open=False):
-                    trace_out = gr.Markdown()
+                    trace_out = gr.Markdown(label="Technical Trace")
                 with gr.Accordion("Open exact source passages", open=False):
-                    p1_out = gr.Markdown()
+                    p1_out = gr.Markdown(label="Retrieved Passage 1")
                     gr.Markdown("---")
-                    p2_out = gr.Markdown()
+                    p2_out = gr.Markdown(label="Retrieved Passage 2")
                     gr.Markdown("---")
-                    p3_out = gr.Markdown()
+                    p3_out = gr.Markdown(label="Retrieved Passage 3")
 
         gr.Markdown(f"---\n{PRIVACY_NOTICE}")
 
@@ -178,6 +189,10 @@ def build_demo() -> gr.Blocks:
             fn=handle_transcribe,
             inputs=[audio_in],
             outputs=[question_box, asr_status],
+        ).then(
+            fn=lambda: None,
+            inputs=None,
+            outputs=[audio_in],
         )
         submit_btn.click(
             fn=handle_ask,
@@ -187,7 +202,16 @@ def build_demo() -> gr.Blocks:
     return demo
 
 
-if __name__ == "__main__":
+def launch_demo(
+    share: bool = False,
+    server_name: str = "127.0.0.1",
+    server_port: int = 7860,
+) -> None:
+    """Queue and launch the Gradio CampusDesk AI web application."""
     demo = build_demo()
     demo.queue(default_concurrency_limit=1, max_size=8)
-    demo.launch(server_name="127.0.0.1", server_port=7860)
+    demo.launch(share=share, server_name=server_name, server_port=server_port)
+
+
+if __name__ == "__main__":
+    launch_demo()
