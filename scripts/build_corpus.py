@@ -1,5 +1,3 @@
-"""Generate the 9 fictional campus bursary notices (8 PDFs + 1 CSV), source_manifest.csv, and passages.jsonl."""
-
 import csv
 from pathlib import Path
 from typing import Dict, List
@@ -252,7 +250,6 @@ CSV_ROWS: List[Dict[str, str]] = [
 
 
 def render_notice_pdf(notice: Dict, out_path: Path) -> None:
-    """Create a cleanly formatted institutional PDF notice using PyMuPDF."""
     doc = pymupdf.open()
     page = doc.new_page(width=595, height=842)
 

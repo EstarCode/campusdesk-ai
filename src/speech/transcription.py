@@ -1,5 +1,3 @@
-"""Whisper ASR wrapper with editable transcript flow, text fallback, and ephemeral cleanup."""
-
 import logging
 from math import gcd
 from pathlib import Path
@@ -17,8 +15,6 @@ logger = logging.getLogger(__name__)
 
 
 class SpeechTranscriber:
-    """Whisper speech-to-text wrapper returning editable transcripts and fallback diagnostics."""
-
     def __init__(self, model_id: str = ASR_MODEL_ID):
         self.model_id = model_id
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -50,7 +46,6 @@ class SpeechTranscriber:
 
     @staticmethod
     def load_audio_16k(audio_path: Path) -> Tuple[np.ndarray, int]:
-        """Decode audio file and resample cleanly to mono 16 kHz float32."""
         try:
             data, sr = sf.read(str(audio_path), dtype="float32", always_2d=False)
         except Exception:
@@ -76,7 +71,6 @@ class SpeechTranscriber:
         audio_path: Optional[str],
         delete_after: bool = False,
     ) -> Tuple[str, str, bool]:
-        """Transcribe audio file into an editable transcript with optional immediate deletion."""
         if not audio_path:
             return "", "No audio captured. Please type your question below (text fallback).", True
 
@@ -128,7 +122,6 @@ _ASR_INSTANCE: Optional[SpeechTranscriber] = None
 
 
 def get_transcriber(model_id: str = ASR_MODEL_ID) -> SpeechTranscriber:
-    """Return cached singleton Whisper transcriber."""
     global _ASR_INSTANCE
     if _ASR_INSTANCE is None:
         _ASR_INSTANCE = SpeechTranscriber(model_id=model_id)

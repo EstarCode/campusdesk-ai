@@ -1,5 +1,3 @@
-"""Bilingual verified and LLM-backed grounded answer generation for CampusDesk AI."""
-
 import json
 import os
 import re
@@ -227,7 +225,6 @@ _PIDGIN_PASSAGE_SUMMARIES: Dict[str, str] = {
 
 
 def select_default_generator_model() -> str:
-    """Choose the configured Hugging Face causal model ID based on env override or device."""
     env_override = os.getenv("CAMPUSDESK_GEN_MODEL")
     if env_override:
         return env_override
@@ -235,7 +232,6 @@ def select_default_generator_model() -> str:
 
 
 def extract_json_block(raw_text: str) -> Optional[dict]:
-    """Parse JSON object from model output, tolerating markdown code fences."""
     cleaned = raw_text.strip()
     cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\s*```$", "", cleaned)
@@ -252,12 +248,10 @@ def extract_json_block(raw_text: str) -> Optional[dict]:
 
 
 def extract_passage_ids(text: str) -> List[str]:
-    """Return unique passage IDs from inline citations or model headers."""
     return list(dict.fromkeys(PASSAGE_ID_RE.findall(text or "")))
 
 
 def _canonical_tokens(text: str) -> Set[str]:
-    """Extract normalized policy concept tokens, aligning English and Pidgin vocabulary."""
     lowered = (text or "").lower()
     raw_tokens = re.findall(r"[a-z0-9]+", lowered)
     has_ledger = "ledger" in lowered
@@ -306,7 +300,6 @@ def detect_uncovered_clauses(
     top_passages: Sequence[RetrievedPassage],
     checks: Sequence[Dict[str, object]] = (),
 ) -> Tuple[List[str], List[str]]:
-    """Partition sub-clauses into (covered_clauses, uncovered_clauses) using concept coverage."""
     clauses = list(subqueries[1:]) if len(subqueries) > 1 else list(subqueries)
     if not top_passages:
         return [], list(dict.fromkeys(c.strip() for c in clauses if c.strip()))
@@ -347,7 +340,6 @@ def _select_relevant_passages(
     effective_passages: Sequence[RetrievedPassage],
     checks: Sequence[Dict[str, str]],
 ) -> List[RetrievedPassage]:
-    """Select passages that directly substantiate the covered clauses and deterministic checks."""
     if not effective_passages:
         return []
     keep_ids: Set[str] = set()
@@ -374,7 +366,6 @@ def _select_relevant_passages(
 
 
 def _extract_relevant_sentences(passage_text: str, clause_tokens: Set[str]) -> str:
-    """Return concise matching sentences from a passage, falling back to full text if needed."""
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", passage_text) if s.strip()]
     if len(sentences) <= 1 or not clause_tokens:
         return passage_text
@@ -388,7 +379,6 @@ def _build_next_steps(
     reply_language: ReplyLanguage,
     has_uncovered: bool = False,
 ) -> List[str]:
-    """Derive 1-3 grounded, actionable steps solely from the cited passages."""
     pidgin = reply_language == "Nigerian Pidgin"
     ids = {rp.passage.passage_id for rp in selected}
     closed = any(
@@ -409,8 +399,6 @@ def _build_next_steps(
 
 
 class VerifiedResponseGenerator:
-    """Fast, citation-locked bilingual synthesizer built on retrieved passages and verified rules."""
-
     model_name = "Verified official-source response (bilingual)"
 
     def generate(
@@ -541,8 +529,6 @@ Return ONLY one valid JSON object:
 
 
 class GroundedGenerator:
-    """Hugging Face causal LM generator guided by pre-verified grounding checks."""
-
     def __init__(self, model_id: Optional[str] = None):
         self.model_id = model_id or select_default_generator_model()
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -568,7 +554,6 @@ class GroundedGenerator:
         policy_checks: Sequence[Dict[str, str]] = (),
         uncovered_clauses: Sequence[str] = (),
     ) -> str:
-        """Format ordered evidence, amendment rules, verified checks, and missing-clause flags."""
         blocks = []
         if amendment_notes:
             blocks.append("AMENDMENT RESOLUTION NOTES:\n" + "\n".join(f"- {n}" for n in amendment_notes))
@@ -593,7 +578,6 @@ class GroundedGenerator:
         raw_output: str,
         valid_ids: Set[str],
     ) -> Tuple[str, List[str], str, List[str]]:
-        """Parse structured JSON answer fields or recover raw text with valid passage IDs."""
         parsed = extract_json_block(raw_output)
         if parsed and isinstance(parsed, dict) and "answer" in parsed:
             answer_text = str(parsed.get("answer", "")).strip()
@@ -702,7 +686,6 @@ _GENERATOR_CACHE: Dict[str, object] = {}
 
 
 def resolve_response_mode(response_mode: Optional[str] = None) -> str:
-    """Resolve and validate the selected response mode ('verified' or 'llm')."""
     mode = (response_mode or os.getenv("CAMPUSDESK_RESPONSE_MODE") or DEFAULT_RESPONSE_MODE).strip().lower()
     if mode not in RESPONSE_MODES:
         valid = ", ".join(sorted(RESPONSE_MODES))
@@ -711,7 +694,6 @@ def resolve_response_mode(response_mode: Optional[str] = None) -> str:
 
 
 def get_generator(model_id: Optional[str] = None, response_mode: Optional[str] = None):
-    """Return cached generator instance for the requested response mode."""
     mode = resolve_response_mode(response_mode)
     if mode == "verified":
         if "verified" not in _GENERATOR_CACHE:

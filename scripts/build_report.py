@@ -1,4 +1,3 @@
-"""Generate the 2-4 page technical report PDF from verified repository artifacts."""
 from __future__ import annotations
 
 import json
@@ -44,7 +43,6 @@ def _format_eval_row(label: str, path: Path) -> str:
 
 
 def build_report(output_pdf: Path | None = None) -> Path:
-    """Build report/technical_report.pdf using PyMuPDF Story."""
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     out_path = output_pdf or (REPORT_DIR / "technical_report.pdf")
 

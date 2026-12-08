@@ -1,5 +1,3 @@
-"""Tests for verified bilingual responses, amendment scoping, and unknown handling."""
-
 import pytest
 
 from src.config import PASSAGES_PATH

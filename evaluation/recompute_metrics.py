@@ -1,5 +1,3 @@
-"""Recompute exact rubric metrics from evaluation/actual_outputs/e2e_results.jsonl."""
-
 import argparse
 from pathlib import Path
 
@@ -26,4 +24,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

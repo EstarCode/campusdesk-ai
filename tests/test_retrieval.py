@@ -1,5 +1,3 @@
-"""Tests for hybrid multilingual + BM25 retrieval and top-3 cross-notice coverage."""
-
 from src.config import BM25_INDEX_PATH, PASSAGES_PATH
 from src.document_processing.chunker import load_passages
 from src.pipeline.query_planner import plan_query
@@ -35,4 +33,3 @@ def test_bm25_index_loads_cached_corpus_without_rewriting_disk():
     assert BM25_INDEX_PATH.stat().st_mtime_ns == mtime_before
     scores = bm25.score_normalized("bursary deadline 10 June")
     assert len(scores) == len(passages) and scores.max() > 0
-

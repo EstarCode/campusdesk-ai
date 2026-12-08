@@ -1,5 +1,3 @@
-"""Validate citations against retrieved passages and enforce unknown and next-steps hygiene."""
-
 from typing import List, Set
 
 from src.generation.answer_generator import extract_passage_ids
@@ -10,7 +8,6 @@ def validate_and_clean_citations(
     grounded: GroundedAnswer,
     top_passages: List[RetrievedPassage],
 ) -> GroundedAnswer:
-    """Verify cited IDs exist in retrieved top-K passages and remove spurious action steps."""
     valid_ids: Set[str] = {rp.passage.passage_id for rp in top_passages}
     warnings: List[str] = list(grounded.citation_warnings)
 

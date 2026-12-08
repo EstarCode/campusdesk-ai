@@ -1,5 +1,3 @@
-"""Build and persist dense embedding and BM25 retrieval indexes from processed passages."""
-
 from pathlib import Path
 from typing import List
 
@@ -23,7 +21,6 @@ def rebuild_all_indexes(
     bm25_path: Path = BM25_INDEX_PATH,
     embedding_model_id: str = EMBEDDING_MODEL_ID,
 ) -> List[PassageRecord]:
-    """Reparse raw notices, save passages.jsonl, and rebuild dense and BM25 indexes."""
     passages = build_passages_from_sources(manifest_path=manifest_path, output_path=passages_path)
     SemanticIndex(
         passages=passages,

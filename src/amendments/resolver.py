@@ -1,5 +1,3 @@
-"""Chronology-aware amendment resolver and deterministic policy constraint analyzer."""
-
 from datetime import date
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -44,7 +42,6 @@ def filter_superseded_passages(
     top_passages: Sequence[RetrievedPassage],
     query: str = "",
 ) -> List[RetrievedPassage]:
-    """Hide a base passage only when a retrieved amendment completely replaces the queried rule."""
     amendments = [rp.passage for rp in top_passages if rp.passage.amends_doc_id]
     if not amendments:
         return list(top_passages)
@@ -85,7 +82,6 @@ def filter_superseded_passages(
 
 
 def resolve_amendments(top_passages: List[RetrievedPassage]) -> List[str]:
-    """Produce explicit amendment resolution instructions from retrieved passage metadata."""
     by_doc: Dict[str, List[RetrievedPassage]] = {}
     for rp in top_passages:
         by_doc.setdefault(rp.passage.doc_id, []).append(rp)
@@ -109,7 +105,6 @@ def resolve_amendments(top_passages: List[RetrievedPassage]) -> List[str]:
 
 
 def extract_supersession_map(passages: List[PassageRecord]) -> Dict[str, List[Dict[str, str]]]:
-    """Return mapping from base doc_id to chronological amendment metadata."""
     mapping: Dict[str, List[Dict[str, str]]] = {}
     for p in sorted(passages, key=lambda x: x.date):
         if p.amends_doc_id:
@@ -159,7 +154,6 @@ def _check_application_dates(
     by_id: Dict[str, PassageRecord],
     all_by_id: Dict[str, PassageRecord],
 ) -> List[Dict[str, object]]:
-    """Evaluate query dates against opening (1 June) and active closing (10 June via N02) cutoffs."""
     closing_id = "N02-P01" if "N02-P01" in by_id else ("N01-P01" if "N01-P01" in by_id else None)
     date_topic = any(
         w in q_low for w in ("apply", "submit", "submission", "closing", "close", "deadline", "open", "window")
@@ -238,7 +232,6 @@ def _check_eligibility_rules(
     q_low: str,
     by_id: Dict[str, PassageRecord],
 ) -> List[Dict[str, object]]:
-    """Evaluate study level/mode, STEM vs general CGPA cutoffs, and external scholarship cap."""
     if not ("N03-P01" in by_id or "N03-P02" in by_id or "N04-P01" in by_id):
         return []
 
@@ -341,7 +334,6 @@ def _check_bank_account_rules(
     q_low: str,
     by_id: Dict[str, PassageRecord],
 ) -> List[Dict[str, object]]:
-    """Evaluate parent/guardian/third-party commercial bank account prohibitions."""
     third_party_terms = (
         "father", "papa", "mother", "mama", "parent", "guardian",
         "third-party", "third party", "brother", "sister", "uncle",
@@ -365,7 +357,6 @@ def analyze_policy_constraints(
     effective_passages: Sequence[RetrievedPassage],
     all_passages: Optional[Sequence[RetrievedPassage]] = None,
 ) -> List[Dict[str, object]]:
-    """Compute deterministic policy checks (dates, CGPA, level, cap, bank rules) from retrieved passages."""
     by_id = {rp.passage.passage_id: rp.passage for rp in effective_passages}
     all_by_id = {rp.passage.passage_id: rp.passage for rp in (all_passages or effective_passages)}
     q_low = (query or "").lower()

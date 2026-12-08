@@ -1,5 +1,3 @@
-"""Unified hybrid retriever combining semantic, BM25, and soft intent reranking."""
-
 from pathlib import Path
 from typing import List, Optional
 
@@ -12,8 +10,6 @@ from src.schemas import RetrievedPassage
 
 
 class HybridRetriever:
-    """Retrieves top-K passages across all notices with sub-query fusion and soft intent prior."""
-
     def __init__(
         self,
         passages_path: Path = PASSAGES_PATH,
@@ -71,7 +67,5 @@ def get_retriever(rebuild: bool = False) -> HybridRetriever:
 
 
 def clear_retriever_cache() -> None:
-    """Release cached retriever instance from memory."""
     global _RETRIEVER_INSTANCE
     _RETRIEVER_INSTANCE = None
-

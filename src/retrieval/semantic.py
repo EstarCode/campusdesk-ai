@@ -1,5 +1,3 @@
-"""Multilingual semantic vector index backed by intfloat/multilingual-e5-small."""
-
 from pathlib import Path
 from typing import List
 
@@ -11,14 +9,11 @@ from src.schemas import PassageRecord
 
 
 def format_passage_for_search(p: PassageRecord) -> str:
-    """Build searchable passage text including notice ID, section, date, and amendment scope."""
     amend_ctx = f" Amends {p.amends_doc_id}: {p.amends_scope}." if p.amends_doc_id else ""
     return f"{p.doc_id} {p.title} ({p.section_or_row}, {p.date}): {p.text}{amend_ctx}"
 
 
 class SemanticIndex:
-    """Dense vector index using normalized multilingual E5 embeddings."""
-
     def __init__(
         self,
         passages: List[PassageRecord],
@@ -50,7 +45,6 @@ class SemanticIndex:
         return emb
 
     def score_normalized(self, query: str) -> np.ndarray:
-        """Compute min-max normalized cosine similarity across all indexed passages."""
         q_emb = self.embedder.encode(
             [f"query: {query}"], normalize_embeddings=True, show_progress_bar=False
         )[0]

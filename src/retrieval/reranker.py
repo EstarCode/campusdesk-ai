@@ -1,5 +1,3 @@
-"""Multi-subquery hybrid score fusion and soft intent reranker."""
-
 from typing import List, Optional, Tuple
 
 import numpy as np
@@ -15,7 +13,6 @@ def rerank_passages(
     intent_bonus_weight: float = 0.08,
     top_k: int = 3,
 ) -> List[RetrievedPassage]:
-    """Fuse full-query and sub-query relevance scores with a soft intent prior."""
     if not passages or not dense_scores_per_subquery or not bm25_scores_per_subquery:
         return []
 
@@ -49,4 +46,3 @@ def rerank_passages(
         )
         for rank_idx, item in enumerate(scored[:top_k], start=1)
     ]
-

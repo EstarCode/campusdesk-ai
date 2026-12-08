@@ -1,5 +1,3 @@
-"""Build the 136-example bilingual (English + Nigerian Pidgin) family-grouped intent dataset."""
-
 import csv
 from typing import Dict, List, Tuple
 
@@ -307,4 +305,3 @@ def build_intent_csv() -> None:
 
 if __name__ == "__main__":
     build_intent_csv()
-

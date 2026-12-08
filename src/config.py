@@ -1,5 +1,3 @@
-"""Central configuration, file paths, and model IDs for CampusDesk AI."""
-
 import os
 from pathlib import Path
 
@@ -7,7 +5,6 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 def _load_dotenv(env_path: Path) -> None:
-    """Populate os.environ from a local .env file without overriding existing env vars."""
     if not env_path.exists():
         return
     for raw_line in env_path.read_text(encoding="utf-8").splitlines():

@@ -1,5 +1,3 @@
-"""Unified intent classification wrappers for baseline and fine-tuned Hugging Face encoder."""
-
 import time
 from pathlib import Path
 from typing import Dict, Optional
@@ -16,8 +14,6 @@ from src.schemas import IntentPrediction
 
 
 class TfidfIntentClassifier:
-    """Character/word TF-IDF + LogisticRegression baseline classifier."""
-
     def __init__(self, model_path: Path = TFIDF_MODEL_PATH):
         self.pipeline = load_tfidf_baseline(model_path)
         self.model_name = "TF-IDF + LogisticRegression (Baseline)"
@@ -39,8 +35,6 @@ class TfidfIntentClassifier:
 
 
 class EncoderIntentClassifier:
-    """Fine-tuned Afro-XLMR encoder intent classifier reloaded from checkpoint."""
-
     def __init__(
         self,
         model_dir: Path = FINE_TUNED_DIR,
@@ -79,7 +73,6 @@ _CLASSIFIER_CACHE: Dict[str, object] = {}
 
 
 def get_classifier(choice: Optional[str] = None):
-    """Return cached classifier instance ('encoder' or 'baseline')."""
     selected = (choice or DEFAULT_DEPLOYED_CLASSIFIER).lower()
     if selected not in {"encoder", "baseline"}:
         raise ValueError(f"Unknown classifier choice '{selected}'. Use 'encoder' or 'baseline'.")
@@ -92,6 +85,4 @@ def get_classifier(choice: Optional[str] = None):
 
 
 def clear_classifier_cache() -> None:
-    """Release cached classifier instances from memory."""
     _CLASSIFIER_CACHE.clear()
-

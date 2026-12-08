@@ -1,5 +1,3 @@
-"""BM25 lexical retriever with Nigerian Pidgin to English query term bridging."""
-
 import json
 import re
 from pathlib import Path
@@ -38,7 +36,6 @@ PIDGIN_LEXICAL_MAP: Dict[str, List[str]] = {
 
 
 def tokenize_with_expansion(text: str) -> List[str]:
-    """Tokenize text cleanly and append Pidgin-to-English lexical bridges."""
     tokens = re.findall(r"[a-z0-9]+", text.lower())
     expanded = list(tokens)
     for tok in tokens:
@@ -48,8 +45,6 @@ def tokenize_with_expansion(text: str) -> List[str]:
 
 
 class BM25Index:
-    """Persisted BM25Okapi index over tokenized passages."""
-
     def __init__(
         self,
         passages: List[PassageRecord],

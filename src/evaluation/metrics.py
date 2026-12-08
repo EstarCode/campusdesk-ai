@@ -1,5 +1,3 @@
-"""Exact rubric metric recomputation over per-case end-to-end evaluation records."""
-
 import json
 from pathlib import Path
 from typing import Dict, List
@@ -19,7 +17,6 @@ Marking Rules (Human-Verified Per-Case Judgements):
 
 
 def load_jsonl(path: Path) -> List[Dict]:
-    """Load non-empty JSON objects from a UTF-8 JSONL file."""
     return [
         json.loads(line)
         for line in path.read_text(encoding="utf-8").splitlines()
@@ -94,4 +91,3 @@ def compute_aggregates(records: List[Dict]) -> Dict:
         },
         "pair_breakdown": pair_breakdown,
     }
-

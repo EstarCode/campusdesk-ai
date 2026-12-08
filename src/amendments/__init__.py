@@ -1,2 +1,0 @@
-"""Deterministic dated amendment resolution."""
-

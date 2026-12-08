@@ -1,5 +1,3 @@
-"""Tests for query planning, speech privacy, JSON parsing, and evaluation metric aggregation."""
-
 import json
 import wave
 from pathlib import Path
@@ -129,4 +127,3 @@ def test_metric_recomputation_rejects_matching_wrong_answers():
     assert agg["metrics"]["consistency_across_languages"]["denominator"] == 12
     assert agg["metrics"]["handling_unknowns"]["denominator"] == 8
     assert agg["metrics"]["supported_answers"]["denominator"] == 20
-

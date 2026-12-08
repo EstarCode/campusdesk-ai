@@ -1,5 +1,3 @@
-"""Generate 4 permitted spoken audio test fixtures (2 EN, 2 PCM) and evaluate Whisper ASR + pipeline."""
-
 import argparse
 import asyncio
 import json

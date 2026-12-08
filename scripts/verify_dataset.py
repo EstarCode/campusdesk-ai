@@ -1,5 +1,3 @@
-"""Verify zero family-ID leakage, split balance, language coverage, and manifest integrity."""
-
 import json
 import re
 from collections import Counter

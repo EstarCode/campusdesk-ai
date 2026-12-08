@@ -1,5 +1,3 @@
-"""Train and compare TF-IDF baseline vs fine-tuned Afro-XLMR encoder, saving under artifacts/."""
-
 import json
 import random
 import shutil
@@ -89,7 +87,6 @@ def build_tfidf_pipeline(mode: str, c_val: float) -> Pipeline:
 
 
 def _evaluate_intent_predictions(test_df: pd.DataFrame, test_preds: List[str], test_latency_ms: float) -> dict:
-    """Compute macro-F1, confusion matrix, classification report, and confused examples."""
     test_f1 = float(f1_score(test_df["intent"], test_preds, labels=INTENT_LABELS, average="macro"))
     cm = confusion_matrix(test_df["intent"], test_preds, labels=INTENT_LABELS).tolist()
     report = classification_report(

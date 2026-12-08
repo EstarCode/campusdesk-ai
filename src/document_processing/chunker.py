@@ -1,5 +1,3 @@
-"""Section- and row-aware deterministic chunker producing immutable passage IDs."""
-
 import re
 from pathlib import Path
 from typing import Dict, List
@@ -35,7 +33,6 @@ SECTION_INTENT_HINTS: Dict[str, List[str]] = {
 
 
 def chunk_pdf_notice(row: Dict[str, str], raw_text: str) -> List[PassageRecord]:
-    """Split a PDF notice by explicit [Section N] markers into stable PassageRecords."""
     pattern = re.compile(
         r"\[Section\s+(\d+)\]\s*(.*?)(?=\[Section\s+\d+\]|Issued by:|\Z)",
         re.DOTALL | re.IGNORECASE,
@@ -63,7 +60,6 @@ def chunk_pdf_notice(row: Dict[str, str], raw_text: str) -> List[PassageRecord]:
 
 
 def chunk_csv_schedule(row: Dict[str, str], csv_rows: List[Dict[str, str]]) -> List[PassageRecord]:
-    """Convert each CSV schedule row into a stable PassageRecord."""
     passages: List[PassageRecord] = []
     for idx, item in enumerate(csv_rows):
         passage_id = str(item["row_id"]).strip()
@@ -94,7 +90,6 @@ def build_passages_from_sources(
     manifest_path: Path = SOURCE_MANIFEST_PATH,
     output_path: Path = PASSAGES_PATH,
 ) -> List[PassageRecord]:
-    """Parse all sources in source_manifest.csv and persist processed passages.jsonl."""
     passages: List[PassageRecord] = []
     for row in load_manifest_rows(manifest_path):
         fmt = row["format"].strip().lower()
@@ -113,11 +108,9 @@ def build_passages_from_sources(
 
 
 def load_passages(passages_path: Path = PASSAGES_PATH) -> List[PassageRecord]:
-    """Load pre-chunked PassageRecords from JSONL."""
     records: List[PassageRecord] = []
     with passages_path.open("r", encoding="utf-8") as f:
         for line in f:
             if line.strip():
                 records.append(PassageRecord.model_validate_json(line))
     return records
-

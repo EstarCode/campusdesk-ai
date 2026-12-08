@@ -1,5 +1,3 @@
-"""Query planner decomposing multi-part student requests and detecting Pidgin cues."""
-
 import re
 from typing import List
 
@@ -25,7 +23,6 @@ _CLAUSE_SPLIT_RE = re.compile(
 
 
 def detect_language_hint(query: str) -> str:
-    """Heuristically classify a query as English or Nigerian Pidgin."""
     lowered = query.lower()
     if any(phrase in lowered for phrase in PIDGIN_PHRASES):
         return "Nigerian Pidgin"
@@ -34,7 +31,6 @@ def detect_language_hint(query: str) -> str:
 
 
 def split_subqueries(query: str) -> List[str]:
-    """Split multi-clause questions on genuine clause boundaries while preserving full query first."""
     clean = query.strip()
     clean_base = clean.rstrip(" ?;,").lower()
     parts = [p.strip(" ?;,") for p in _CLAUSE_SPLIT_RE.split(clean)]
@@ -47,7 +43,6 @@ def split_subqueries(query: str) -> List[str]:
 
 
 def plan_query(query: str, use_subquery_fusion: bool = True) -> QueryPlan:
-    """Validate and decompose a student query into retrieval sub-queries."""
     clean = (query or "").strip()
     if not clean:
         raise ValueError("Please enter or transcribe a question before submitting.")

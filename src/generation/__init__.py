@@ -1,2 +1,0 @@
-"""Grounded bilingual answer generation."""
-

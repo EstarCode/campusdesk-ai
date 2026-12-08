@@ -1,5 +1,3 @@
-"""Run all 24 held-out bilingual prompts through CampusDesk AI and save outputs for evaluation."""
-
 import argparse
 import csv
 import gc
@@ -31,7 +29,6 @@ LANGUAGE_VARIANTS = (
 
 
 def export_test_scenarios_csv() -> None:
-    """Export the 12 bilingual pairs (24 typed prompts) to evaluation/test_scenarios.csv."""
     pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
     TEST_SCENARIOS_CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
     with TEST_SCENARIOS_CSV_PATH.open("w", encoding="utf-8", newline="") as f:

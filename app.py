@@ -1,5 +1,3 @@
-"""CampusDesk AI — Gradio Bilingual & Voice Campus Bursary Helpdesk."""
-
 import json
 import logging
 import os
@@ -22,14 +20,12 @@ PRIVACY_NOTICE = (
 
 
 def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
-    """Transcribe spoken audio into the editable question box and remove temp audio."""
     transcriber = get_transcriber()
     transcript, status_msg, _ = transcriber.transcribe(audio_filepath, delete_after=True)
     return transcript, status_msg
 
 
 def _format_answer_markdown(resp) -> str:
-    """Format grounded response answer, checklist, missing-info callout, and citations."""
     lines = [f"### Answer ({resp.reply_language})\n", resp.grounded.answer]
     if resp.grounded.next_steps:
         lines.append("\n### Next Steps Checklist")
@@ -46,7 +42,6 @@ def _format_answer_markdown(resp) -> str:
 
 
 def _format_trace_markdown(resp) -> str:
-    """Format diagnostic intent, query-plan, retrieval-score, and amendment trace."""
     trace_lines = [
         f"- **Classifier Used:** `{resp.intent.model_used}`",
         f"- **Predicted Intent:** `{resp.intent.label}` (`{resp.intent.confidence:.2%}`, `{resp.intent.latency_ms:.1f} ms`)",
@@ -67,7 +62,6 @@ def _format_trace_markdown(resp) -> str:
 
 
 def _format_passage_cards(resp) -> Tuple[str, str, str]:
-    """Render top-3 retrieved passage cards padded to 3 Gradio Markdown slots."""
     cards = []
     for rp in resp.top_passages:
         p = rp.passage
@@ -90,7 +84,6 @@ def handle_ask(
     classifier_choice: str,
     response_mode: str = DEFAULT_RESPONSE_MODE,
 ) -> Tuple[str, str, str, str, str]:
-    """Run CampusDesk RAG pipeline and format grounded reply, trace, and cited source cards."""
     if not question_text or not question_text.strip():
         return "⚠️ Please type your question or transcribe a voice note first.", "", "", "", ""
 
@@ -117,7 +110,6 @@ def handle_ask(
 
 
 def build_demo() -> gr.Blocks:
-    """Construct the interactive Gradio CampusDesk AI web application."""
     with gr.Blocks(title="CampusDesk AI — ZIT Bursary Helpdesk") as demo:
         gr.Markdown(
             "# CampusDesk AI — Zaria Institute of Technology (ZIT) Bursary Helpdesk\n"
@@ -207,7 +199,6 @@ def resolve_server_binding(
     server_name: Optional[str] = None,
     server_port: Optional[int] = None,
 ) -> Tuple[str, int]:
-    """Resolve host and port for local runs, Hugging Face Spaces, and cloud containers."""
     is_hosted = bool(os.getenv("SPACE_ID") or os.getenv("PORT"))
     host = server_name or os.getenv("GRADIO_SERVER_NAME") or ("0.0.0.0" if is_hosted else "127.0.0.1")
     port = server_port or int(os.getenv("PORT") or os.getenv("GRADIO_SERVER_PORT") or "7860")
@@ -219,7 +210,6 @@ def launch_demo(
     server_name: Optional[str] = None,
     server_port: Optional[int] = None,
 ) -> None:
-    """Queue and launch the Gradio CampusDesk AI web application."""
     host, port = resolve_server_binding(server_name=server_name, server_port=server_port)
     demo = build_demo()
     demo.queue(default_concurrency_limit=1, max_size=8)

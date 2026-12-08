@@ -1,5 +1,3 @@
-"""Rebuild passages.jsonl and persist dense + BM25 indexes under indexes/."""
-
 from src.document_processing.index_builder import rebuild_all_indexes
 from src.pipeline.query_planner import plan_query
 from src.retrieval.retriever import clear_retriever_cache, get_retriever

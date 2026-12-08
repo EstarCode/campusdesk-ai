@@ -1,5 +1,3 @@
-"""End-to-end CampusDesk AI pipeline orchestrator."""
-
 import time
 from typing import Optional
 
@@ -22,7 +20,6 @@ def answer_question(
     use_subquery_fusion: bool = True,
     intent_bonus_weight: float = 0.08,
 ) -> AssistantResponse:
-    """Execute plan -> classify -> retrieve top-3 -> resolve amendments -> generate -> validate citations."""
     total_start = time.perf_counter()
 
     qplan = plan_query(query, use_subquery_fusion=use_subquery_fusion)
@@ -60,4 +57,3 @@ def answer_question(
         grounded=validated,
         total_latency_ms=round(total_ms, 2),
     )
-

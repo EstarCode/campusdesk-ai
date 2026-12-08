@@ -1,5 +1,3 @@
-"""Tests for dataset split hygiene and classifier artifact reloading."""
-
 import json
 
 from scripts.verify_dataset import verify_all
@@ -35,4 +33,3 @@ def test_baseline_and_encoder_reload_and_predict():
     comp = json.loads(CLASSIFIER_COMPARISON_PATH.read_text(encoding="utf-8"))
     assert comp["fine_tuned_encoder"]["checkpoint_reloaded_verified"] is True
     assert set(comp["test_counts_per_intent"].keys()) == set(INTENT_LABELS)
-

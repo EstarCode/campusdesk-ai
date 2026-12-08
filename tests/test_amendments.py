@@ -1,5 +1,3 @@
-"""Tests for deterministic amendment resolution and post-generation citation validation."""
-
 from src.amendments.resolver import extract_supersession_map, resolve_amendments
 from src.config import PASSAGES_PATH
 from src.document_processing.chunker import load_passages
@@ -52,4 +50,3 @@ def test_citation_validator_filters_hallucinated_ids_and_ungrounded_steps():
     )
     cleaned_unknown = validate_and_clean_citations(unknown_ans, top3)
     assert cleaned_unknown.next_steps == []
-

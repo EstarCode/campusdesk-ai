@@ -1,5 +1,3 @@
-"""Shared Pydantic schemas across classification, retrieval, amendments, grounding, and evaluation."""
-
 from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 

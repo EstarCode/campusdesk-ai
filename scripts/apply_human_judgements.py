@@ -1,5 +1,3 @@
-"""Populate manual per-case human_judgement verdicts for baseline, retest, and verified evaluation runs."""
-
 import argparse
 import json
 from pathlib import Path
@@ -97,7 +95,6 @@ RUN_TARGETS = {
 
 
 def apply_verdicts(path: Path, verdicts: Dict[str, dict]) -> None:
-    """Apply manual judgement verdicts to every record in a JSONL evaluation artifact."""
     records = load_jsonl(path)
     filled = 0
     for rec in records:
