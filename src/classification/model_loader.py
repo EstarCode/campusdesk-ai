@@ -6,7 +6,7 @@ import joblib
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from src.config import FINE_TUNED_DIR, INTENT_LABELS, LABEL_MAP_PATH, TFIDF_MODEL_PATH
+from src.config import FINE_TUNED_DIR, INTENT_LABELS, LABEL_MAP_PATH, TFIDF_MODEL_PATH, resolve_torch_device
 
 
 def load_tfidf_baseline(model_path: Path = TFIDF_MODEL_PATH):
@@ -35,7 +35,7 @@ def load_finetuned_encoder(
         )
     effective_label_map = label_map_path or (model_dir / "label_map.json")
     id2label = load_label_map(effective_label_map)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = resolve_torch_device(allow_zerogpu_cuda=False)
     tokenizer = AutoTokenizer.from_pretrained(model_dir)
     model = AutoModelForSequenceClassification.from_pretrained(model_dir).to(device)
     model.eval()

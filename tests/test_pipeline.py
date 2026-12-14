@@ -62,6 +62,12 @@ def test_deployment_server_binding_and_hf_space_downloads(monkeypatch):
     importlib.reload(cfg_mod)
     assert cfg_mod.ALLOW_MODEL_DOWNLOADS is False
 
+    monkeypatch.setenv("SPACES_ZERO_GPU", "true")
+    monkeypatch.setattr("torch.cuda.is_available", lambda: True)
+    assert cfg_mod.resolve_torch_device(allow_zerogpu_cuda=False) == "cpu"
+    assert cfg_mod.resolve_torch_device(allow_zerogpu_cuda=True) == "cuda"
+
+    monkeypatch.delenv("SPACES_ZERO_GPU", raising=False)
     monkeypatch.delenv("SPACE_ID", raising=False)
     monkeypatch.delenv("CAMPUSMIND_ALLOW_MODEL_DOWNLOADS", raising=False)
     importlib.reload(cfg_mod)
@@ -70,7 +76,13 @@ def test_deployment_server_binding_and_hf_space_downloads(monkeypatch):
 def test_chat_ui_submit_example_and_clear():
     from app import build_demo, handle_chat_submit, handle_clear, handle_example_select
 
-    assert type(build_demo()).__name__ == "Blocks"
+    demo = build_demo()
+    assert type(demo).__name__ == "Blocks"
+    cfg = demo.get_config_file()
+    deps = cfg.get("dependencies", [])
+    assert not any(any(t[1] == "change" for t in d.get("targets", [])) for d in deps)
+    ex_deps = [d for d in deps if any(t[1] == "example_select" for t in d.get("targets", []))]
+    assert ex_deps and ex_deps[0].get("inputs") == []
     hist, comp, notice = handle_chat_submit(
         {"text": "I fit still apply on 12 June 2026? Which paper I need carry?", "files": []},
         [],

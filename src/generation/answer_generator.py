@@ -16,6 +16,7 @@ from src.config import (
     HF_INFERENCE_GEN_MODEL_ID,
     RESPONSE_MODES,
     is_hf_inference_enabled,
+    resolve_torch_device,
 )
 from src.generation.hf_client import chat_complete_hf
 from src.schemas import GroundedAnswer, ReplyLanguage, RetrievedPassage
@@ -251,7 +252,7 @@ def select_default_generator_model() -> str:
     env_override = os.getenv("CAMPUSMIND_GEN_MODEL") or os.getenv("CAMPUSDESK_GEN_MODEL")
     if env_override:
         return env_override
-    return GENERATOR_COLAB_MODEL_ID if torch.cuda.is_available() else GENERATOR_STRONG_MODEL_ID
+    return GENERATOR_COLAB_MODEL_ID if resolve_torch_device(allow_zerogpu_cuda=False) == "cuda" else GENERATOR_STRONG_MODEL_ID
 
 
 def extract_json_block(raw_text: str) -> Optional[dict]:

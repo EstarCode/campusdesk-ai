@@ -114,3 +114,14 @@ def is_hf_asr_enabled() -> bool:
         return False
     flag = (os.getenv("CAMPUSMIND_USE_HF_ASR") or "1").strip().lower()
     return flag not in {"0", "false", "no"}
+
+
+def resolve_torch_device(allow_zerogpu_cuda: bool = False) -> str:
+    import torch
+
+    if not torch.cuda.is_available():
+        return "cpu"
+    is_zero_gpu = (os.getenv("SPACES_ZERO_GPU") or "").strip().lower() in {"1", "true", "yes"}
+    if is_zero_gpu and not allow_zerogpu_cuda:
+        return "cpu"
+    return "cuda"

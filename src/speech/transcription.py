@@ -17,6 +17,7 @@ from src.config import (
     HF_INFERENCE_ASR_MODEL_ID,
     get_hf_token,
     is_hf_asr_enabled,
+    resolve_torch_device,
 )
 from src.generation.hf_client import transcribe_audio_hf
 
@@ -41,7 +42,7 @@ class SpeechTranscriber:
         self.model_id = model_id
         self.hf_model_id = HF_INFERENCE_ASR_MODEL_ID
         self.use_hf_api = is_hf_asr_enabled()
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device = resolve_torch_device(allow_zerogpu_cuda=True)
         self.dtype = torch.float16 if self.device == "cuda" else torch.float32
         self.processor = None
         self.model = None

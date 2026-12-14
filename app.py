@@ -408,6 +408,28 @@ def handle_chat_submit(
     return updated, {"text": "", "files": []}, gr.update(value="", visible=False)
 
 
+def _extract_selected_example(evt: gr.SelectData) -> str:
+    if isinstance(evt.value, dict):
+        raw_val = evt.value.get("text") or evt.value.get("display_text") or ""
+    else:
+        raw_val = str(evt.value or "")
+    return _STARTER_BY_DISPLAY.get(raw_val, raw_val).strip()
+
+
+def _submit_selected_example(
+    query: str,
+    history: Optional[List[Dict[str, Any]]],
+    reply_language: str,
+    classifier_choice: str,
+    response_mode: str,
+):
+    clean = (query or "").strip()
+    if not clean:
+        return list(history or []), gr.update(value="", visible=False)
+    updated = _append_turn(history, clean, reply_language, classifier_choice, response_mode)
+    return updated, gr.update(value="", visible=False)
+
+
 def handle_example_select(
     history: Optional[List[Dict[str, Any]]],
     reply_language: str,
@@ -415,15 +437,8 @@ def handle_example_select(
     response_mode: str,
     evt: gr.SelectData,
 ):
-    if isinstance(evt.value, dict):
-        raw_val = evt.value.get("text") or evt.value.get("display_text") or ""
-    else:
-        raw_val = str(evt.value or "")
-    query = _STARTER_BY_DISPLAY.get(raw_val, raw_val).strip()
-    if not query:
-        return list(history or []), gr.update(value="", visible=False)
-    updated = _append_turn(history, query, reply_language, classifier_choice, response_mode)
-    return updated, gr.update(value="", visible=False)
+    query = _extract_selected_example(evt)
+    return _submit_selected_example(query, history, reply_language, classifier_choice, response_mode)
 
 
 def handle_clear():
@@ -435,6 +450,7 @@ def build_demo() -> gr.Blocks:
         clf_state = gr.State(value=DEFAULT_DEPLOYED_CLASSIFIER)
         mode_state = gr.State(value=DEFAULT_RESPONSE_MODE)
         voice_cache_state = gr.State(value={})
+        selected_example_state = gr.State(value="")
 
         with gr.Row(elem_id="cd-topbar"):
             gr.HTML(f"<span class='cd-title'>{APP_TITLE}</span>", elem_id="cd-brand")
@@ -500,8 +516,14 @@ def build_demo() -> gr.Blocks:
             api_name=False,
         )
         chatbot.example_select(
-            fn=handle_example_select,
-            inputs=[chatbot, reply_lang, clf_state, mode_state],
+            fn=_extract_selected_example,
+            inputs=None,
+            outputs=[selected_example_state],
+            queue=False,
+            api_name=False,
+        ).then(
+            fn=_submit_selected_example,
+            inputs=[selected_example_state, chatbot, reply_lang, clf_state, mode_state],
             outputs=[chatbot, asr_notice],
             api_name=False,
         )

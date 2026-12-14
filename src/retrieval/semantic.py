@@ -4,7 +4,7 @@ from typing import List
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-from src.config import ALLOW_MODEL_DOWNLOADS, EMBEDDING_MODEL_ID, EMBEDDINGS_INDEX_PATH
+from src.config import ALLOW_MODEL_DOWNLOADS, EMBEDDING_MODEL_ID, EMBEDDINGS_INDEX_PATH, resolve_torch_device
 from src.schemas import PassageRecord
 
 
@@ -26,6 +26,7 @@ class SemanticIndex:
         self.model_id = model_id
         self.embedder = SentenceTransformer(
             model_id,
+            device=resolve_torch_device(allow_zerogpu_cuda=False),
             local_files_only=not ALLOW_MODEL_DOWNLOADS,
         )
         self.embeddings = self._load_or_build(rebuild=rebuild)
