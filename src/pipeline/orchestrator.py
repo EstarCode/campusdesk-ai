@@ -81,6 +81,7 @@ def answer_question(
         predicted_intent=intent_pred.label,
         top_k=TOP_K_PASSAGES,
         intent_bonus_weight=intent_bonus_weight,
+        intent_confidence=intent_pred.confidence,
     )
 
     amendment_notes = resolve_amendments(top_passages)

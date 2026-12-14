@@ -13,6 +13,35 @@ from src.config import DEFAULT_DEPLOYED_CLASSIFIER, FINE_TUNED_DIR, TFIDF_MODEL_
 from src.schemas import IntentPrediction
 
 
+_SHORT_QUERY_INTENT_CUES: Dict[str, frozenset] = {
+    "deadlines": frozenset({"deadline", "deadlines", "when", "date", "dates", "closing", "close", "closes", "until", "wen", "time", "late"}),
+    "fees": frozenset({"fee", "fees", "pay", "payment", "cost", "price", "much", "money", "naira", "bank", "account", "stipend", "fee?", "refund", "papa", "mama", "father", "mother", "guardian"}),
+    "required_documents": frozenset({"document", "documents", "paper", "papers", "attach", "upload", "id", "receipt", "letter", "affidavit", "doc"}),
+    "eligibility": frozenset({"eligible", "eligibility", "qualify", "cgpa", "gpa", "level", "scholarship", "full-time", "minimum"}),
+}
+
+_SHORT_QUERY_MAX_TOKENS = 6
+
+
+def _apply_short_query_lexicon(
+    text: str, label: str, confidence: float, prob_map: Dict[str, float]
+) -> tuple:
+    tokens = [t.strip("?.,!").lower() for t in text.split()]
+    tokens = [t for t in tokens if t]
+    if not tokens or len(tokens) > _SHORT_QUERY_MAX_TOKENS:
+        return label, confidence
+    matches = {
+        intent: sum(1 for t in tokens if t in cues)
+        for intent, cues in _SHORT_QUERY_INTENT_CUES.items()
+    }
+    best_intent = max(matches, key=matches.get)
+    best_count = matches[best_intent]
+    if best_count == 0 or matches.get(label, 0) >= best_count or best_intent == label:
+        return label, confidence
+    corrected_conf = max(prob_map.get(best_intent, 0.0), 0.6)
+    return best_intent, corrected_conf
+
+
 class TfidfIntentClassifier:
     def __init__(self, model_path: Path = TFIDF_MODEL_PATH):
         self.pipeline = load_tfidf_baseline(model_path)
@@ -24,10 +53,13 @@ class TfidfIntentClassifier:
         classes = list(self.pipeline.classes_)
         prob_map = {cls: float(p) for cls, p in zip(classes, probs)}
         best_idx = int(np.argmax(probs))
+        label, confidence = _apply_short_query_lexicon(
+            text, classes[best_idx], float(probs[best_idx]), prob_map
+        )
         elapsed = (time.perf_counter() - start) * 1000.0
         return IntentPrediction(
-            label=classes[best_idx],
-            confidence=float(probs[best_idx]),
+            label=label,
+            confidence=confidence,
             probabilities=prob_map,
             model_used=self.model_name,
             latency_ms=round(elapsed, 2),
@@ -59,10 +91,13 @@ class EncoderIntentClassifier:
         probs = torch.softmax(logits, dim=-1).cpu().numpy()
         prob_map = {self.id2label[i]: float(probs[i]) for i in range(len(probs))}
         best_idx = int(np.argmax(probs))
+        label, confidence = _apply_short_query_lexicon(
+            text, self.id2label[best_idx], float(probs[best_idx]), prob_map
+        )
         elapsed = (time.perf_counter() - start) * 1000.0
         return IntentPrediction(
-            label=self.id2label[best_idx],
-            confidence=float(probs[best_idx]),
+            label=label,
+            confidence=confidence,
             probabilities=prob_map,
             model_used=self.model_name,
             latency_ms=round(elapsed, 2),

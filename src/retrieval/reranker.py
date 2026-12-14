@@ -10,6 +10,7 @@ def rerank_passages(
     dense_scores_per_subquery: List[np.ndarray],
     bm25_scores_per_subquery: List[np.ndarray],
     predicted_intent: Optional[str] = None,
+    intent_confidence: float = 1.0,
     intent_bonus_weight: float = 0.08,
     top_k: int = 3,
 ) -> List[RetrievedPassage]:
@@ -29,7 +30,9 @@ def rerank_passages(
         d_val = float(dense_combined[idx])
         b_val = float(bm25_combined[idx])
         i_bonus = (
-            intent_bonus_weight if (predicted_intent and predicted_intent in p.intent_hints) else 0.0
+            intent_bonus_weight * intent_confidence
+            if (predicted_intent and predicted_intent in p.intent_hints)
+            else 0.0
         )
         total = 0.62 * d_val + 0.38 * b_val + i_bonus
         scored.append((total, d_val, b_val, i_bonus, p))

@@ -33,3 +33,26 @@ def test_baseline_and_encoder_reload_and_predict():
     comp = json.loads(CLASSIFIER_COMPARISON_PATH.read_text(encoding="utf-8"))
     assert comp["fine_tuned_encoder"]["checkpoint_reloaded_verified"] is True
     assert set(comp["test_counts_per_intent"].keys()) == set(INTENT_LABELS)
+
+
+def test_short_query_lexicon_routes_single_words():
+    enc = EncoderIntentClassifier()
+    for query, expected in [
+        ("deadline", "deadlines"),
+        ("fees", "fees"),
+        ("documents", "required_documents"),
+        ("CGPA", "eligibility"),
+        ("what is the minimum CGPA?", "eligibility"),
+        ("I fit use my papa account?", "fees"),
+        ("Wetin be di deadline?", "deadlines"),
+    ]:
+        assert enc.predict(query).label == expected, query
+
+
+def test_short_query_lexicon_ignores_long_sentences():
+    from src.classification.classifier import _apply_short_query_lexicon
+
+    long_text = "Can I still apply on 12 June 2026, and which documents must every standard applicant attach?"
+    label, conf = _apply_short_query_lexicon(long_text, "deadlines", 0.9, {})
+    assert (label, conf) == ("deadlines", 0.9)
+

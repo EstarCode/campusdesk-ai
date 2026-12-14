@@ -40,6 +40,7 @@ class HybridRetriever:
         predicted_intent: Optional[str] = None,
         top_k: int = TOP_K_PASSAGES,
         intent_bonus_weight: float = 0.08,
+        intent_confidence: float = 1.0,
     ) -> List[RetrievedPassage]:
         if not subqueries:
             raise ValueError("At least one query string is required for retrieval.")
@@ -51,6 +52,7 @@ class HybridRetriever:
             dense_scores_per_subquery=dense_scores,
             bm25_scores_per_subquery=bm25_scores,
             predicted_intent=predicted_intent,
+            intent_confidence=intent_confidence,
             intent_bonus_weight=intent_bonus_weight,
             top_k=top_k,
         )
