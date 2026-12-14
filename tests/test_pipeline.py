@@ -218,6 +218,20 @@ def test_audio_loader_ffmpeg_fallback_for_webm(tmp_path: Path, monkeypatch):
     assert len(arr) == 1600
 
 
+def test_voice_record_writes_transcript_into_composer(monkeypatch):
+    import app as app_mod
+
+    monkeypatch.setattr(app_mod, "_transcribe_with_fallback", lambda _p: ("When does the bursary close?", ""))
+    comp_upd, mic_val, notice_upd = app_mod.handle_voice_record("fake.wav", {"text": "Hi,", "files": []})
+    assert comp_upd["value"] == {"text": "Hi, When does the bursary close?", "files": []}
+    assert mic_val is None
+    assert notice_upd["visible"] is False
+
+    demo = app_mod.build_demo()
+    deps = demo.get_config_file().get("dependencies", [])
+    assert any(any(t[1] == "stop_recording" for t in d.get("targets", [])) for d in deps)
+
+
 def test_metric_recomputation_rejects_matching_wrong_answers():
     pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
     fake_records = []

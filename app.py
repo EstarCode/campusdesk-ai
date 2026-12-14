@@ -250,6 +250,22 @@ footer {
     opacity: 0.85;
     padding: 0.25rem 0.85rem 0 0.85rem !important;
 }
+#cd-voice {
+    max-width: 440px !important;
+    margin: 0.35rem auto 0 auto !important;
+    border-radius: 18px !important;
+    border: 1px solid var(--border-color-primary) !important;
+    background: var(--background-fill-secondary) !important;
+    padding: 0.15rem 0.65rem !important;
+    box-shadow: none !important;
+}
+#cd-voice .wrap,
+#cd-voice .empty {
+    min-height: 44px !important;
+    padding: 0.2rem 0.4rem !important;
+    background: transparent !important;
+    border: none !important;
+}
 #cd-hint {
     text-align: center;
     padding: 0.28rem 0.5rem 0 0.5rem !important;
@@ -402,6 +418,27 @@ def handle_composer_audio(
         gr.update(value={"text": merged, "files": []}),
         gr.update(value=f"*{status_msg}*" if status_msg else "", visible=bool(status_msg)),
         updated_cache,
+    )
+
+
+def handle_voice_record(
+    audio_filepath: Optional[str],
+    payload: Optional[Union[Dict[str, Any], str]] = None,
+):
+    if not audio_filepath:
+        return gr.skip(), gr.skip(), gr.skip()
+    transcript, status_msg = _transcribe_with_fallback(audio_filepath)
+    if isinstance(payload, dict):
+        existing_text = (payload.get("text") or "").strip()
+        existing_files = list(payload.get("files") or [])
+    else:
+        existing_text = (payload or "").strip()
+        existing_files = []
+    merged = f"{existing_text} {transcript}".strip() if existing_text and transcript else (transcript or existing_text)
+    return (
+        gr.update(value={"text": merged, "files": existing_files}),
+        None,
+        gr.update(value=f"*{status_msg}*" if status_msg else "", visible=bool(status_msg)),
     )
 
 
@@ -562,9 +599,9 @@ def build_demo() -> gr.Blocks:
             examples=STARTER_PROMPTS,
             container=False,
             scale=1,
-            height="58vh",
-            min_height=280,
-            max_height="68vh",
+            height="54vh",
+            min_height=260,
+            max_height="64vh",
             layout="bubble",
             group_consecutive_messages=True,
             buttons=["copy"],
@@ -573,7 +610,7 @@ def build_demo() -> gr.Blocks:
         )
 
         composer = gr.MultimodalTextbox(
-            sources=["microphone", "upload"],
+            sources=["upload"],
             file_types=["audio", ".webm", ".wav", ".mp3", ".ogg", ".m4a"],
             file_count="single",
             interactive=True,
@@ -584,12 +621,27 @@ def build_demo() -> gr.Blocks:
             submit_btn=True,
             elem_id="cd-composer",
         )
+        voice_recorder = gr.Audio(
+            sources=["microphone"],
+            type="filepath",
+            show_label=False,
+            container=False,
+            editable=False,
+            buttons=[],
+            elem_id="cd-voice",
+        )
         gr.HTML(
-            "<div class='cd-hint-text'>Record or upload a voice note, then press Send (&uarr;) or Enter to transcribe &amp; ask.</div>",
+            "<div class='cd-hint-text'>Record with the mic to write your question into the box automatically, review or edit if needed, then press Send (&uarr;).</div>",
             elem_id="cd-hint",
         )
         asr_notice = gr.Markdown(value="", visible=False, elem_id="cd-asr")
 
+        voice_recorder.stop_recording(
+            fn=handle_voice_record,
+            inputs=[voice_recorder, composer],
+            outputs=[composer, voice_recorder, asr_notice],
+            api_name=False,
+        )
         composer.submit(
             fn=handle_chat_submit,
             inputs=[composer, chatbot, reply_lang, clf_state, mode_state, voice_cache_state],
@@ -619,9 +671,9 @@ def build_demo() -> gr.Blocks:
             outputs=[chatbot, composer, asr_notice],
             api_name=False,
         ).then(
-            fn=lambda: {},
+            fn=lambda: ({}, None),
             inputs=None,
-            outputs=[voice_cache_state],
+            outputs=[voice_cache_state, voice_recorder],
             api_name=False,
         )
     return demo

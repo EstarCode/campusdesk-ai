@@ -134,7 +134,7 @@ Measured across `24` prompts (`12` bilingual English / Nigerian Pidgin pairs: `5
 
 ## Verification
 
-Run the automated test suite (`75` test cases covering retrieval, amendment scoping, intent classification, paraphrase grounding, privacy deletion, HF integration mocks, and UI wiring) plus dataset and metric checks:
+Run the automated test suite (`77` test cases covering retrieval, amendment scoping, intent classification, paraphrase grounding, privacy deletion, HF integration mocks, and UI wiring) plus dataset and metric checks:
 
 ```powershell
 .venv\Scripts\pytest.exe -v
