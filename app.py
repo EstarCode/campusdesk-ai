@@ -141,7 +141,7 @@ footer {
     max-width: 100% !important;
 }
 #cd-chat .user-row.bubble {
-    max-width: 82% !important;
+    max-width: 78% !important;
 }
 #cd-chat .bot,
 #cd-chat .bot .message-bubble-border {
@@ -156,18 +156,23 @@ footer {
 #cd-chat .user {
     border-radius: 20px !important;
     border: 1px solid var(--border-color-primary) !important;
-    padding: 0.65rem 1.05rem !important;
+    background: var(--background-fill-secondary) !important;
+    color: var(--body-text-color) !important;
+    padding: 0.68rem 1.05rem !important;
     font-size: 0.95rem !important;
     line-height: 1.55 !important;
+    overflow-wrap: anywhere !important;
 }
 #cd-chat .examples {
     padding: 0.85rem 0 0 0 !important;
     gap: 0.65rem !important;
     max-width: 740px !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: 1fr !important;
 }
 #cd-chat .example {
-    padding: 0.78rem 1rem !important;
+    height: 100% !important;
+    padding: 0.8rem 1rem !important;
     border-radius: 14px !important;
     border: 1px solid var(--border-color-primary) !important;
     background: var(--background-fill-secondary) !important;
@@ -223,17 +228,25 @@ footer {
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.09) !important;
 }
 #cd-voice-drawer {
+    flex-direction: column !important;
+    align-items: stretch !important;
     border-bottom: 1px solid var(--border-color-primary) !important;
-    padding: 0.25rem 0.35rem 0.45rem 0.35rem !important;
+    padding: 0.3rem 0.45rem 0.5rem 0.45rem !important;
     margin-bottom: 0.2rem !important;
+    gap: 0.25rem !important;
     background: transparent !important;
+}
+.cd-voice-cap {
+    font-size: 0.78rem;
+    color: var(--body-text-color-subdued);
+    padding: 0 0.2rem;
 }
 #cd-composer-row {
     display: flex !important;
     align-items: center !important;
     flex-wrap: nowrap !important;
-    gap: 0.25rem !important;
-    padding: 0 !important;
+    gap: 0.35rem !important;
+    padding: 0.05rem 0.1rem !important;
     background: transparent !important;
     border: none !important;
 }
@@ -244,22 +257,67 @@ footer {
     box-shadow: none !important;
     padding: 0 !important;
 }
-#cd-mic-btn {
+#cd-mic-btn,
+#cd-send-btn {
     flex: 0 0 auto !important;
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
     padding: 0 !important;
     border-radius: 999px !important;
+    box-shadow: none !important;
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+#cd-mic-btn {
     border: 1px solid transparent !important;
     background: transparent !important;
-    box-shadow: none !important;
-    font-size: 1.05rem !important;
-    margin-left: 0.15rem !important;
+    color: var(--body-text-color) !important;
 }
 #cd-mic-btn:hover {
     background: var(--background-fill-secondary) !important;
     border-color: var(--border-color-primary) !important;
+}
+#cd-mic-btn::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    display: block;
+    background-color: var(--body-text-color);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' x2='12' y1='19' y2='22'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' x2='12' y1='19' y2='22'/%3E%3C/svg%3E");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+#cd-send-btn {
+    border: none !important;
+    background: var(--button-primary-background-fill) !important;
+    color: var(--button-primary-text-color) !important;
+}
+#cd-send-btn:hover:not(:disabled) {
+    background: var(--button-primary-background-fill-hover) !important;
+}
+#cd-send-btn::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    display: block;
+    background-color: var(--button-primary-text-color);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5'/%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5'/%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3C/svg%3E");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
 }
 #cd-composer {
     flex: 1 1 auto !important;
@@ -347,8 +405,8 @@ UI_EMPTY_PLACEHOLDER = (
 
 STARTER_PROMPTS = [
     {"text": "I fit still apply on 12 June 2026? Which paper I need carry?"},
-    {"text": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no outside scholarship. Am I eligible?"},
-    {"text": "If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement?"},
+    {"text": "I am a 300-level Engineering student with 2.35 CGPA and no external scholarship. Am I eligible?"},
+    {"text": "If my ZIT Student ID card don loss, how much I go pay for replacement?"},
     {"text": "Does the bursary office refund hostel accommodation fees during industrial training?"},
 ]
 
@@ -664,6 +722,7 @@ def build_demo() -> gr.Blocks:
 
         with gr.Column(elem_id="cd-composer-shell"):
             with gr.Row(visible=False, elem_id="cd-voice-drawer") as voice_drawer:
+                gr.HTML("<div class='cd-voice-cap'>Voice note — press Record, speak clearly, then Stop to write into the box</div>")
                 voice_recorder = gr.Audio(
                     sources=["microphone"],
                     type="filepath",
@@ -674,14 +733,6 @@ def build_demo() -> gr.Blocks:
                     elem_id="cd-voice",
                 )
             with gr.Row(elem_id="cd-composer-row"):
-                mic_toggle_btn = gr.Button(
-                    "🎙",
-                    variant="secondary",
-                    size="sm",
-                    scale=0,
-                    min_width=38,
-                    elem_id="cd-mic-btn",
-                )
                 composer = gr.MultimodalTextbox(
                     sources=["upload"],
                     file_types=["audio", ".webm", ".wav", ".mp3", ".ogg", ".m4a"],
@@ -693,11 +744,27 @@ def build_demo() -> gr.Blocks:
                     max_lines=6,
                     placeholder="Ask any bursary question in English or Nigerian Pidgin...",
                     show_label=False,
-                    submit_btn=True,
+                    submit_btn=False,
                     elem_id="cd-composer",
                 )
+                mic_toggle_btn = gr.Button(
+                    "",
+                    variant="secondary",
+                    size="sm",
+                    scale=0,
+                    min_width=36,
+                    elem_id="cd-mic-btn",
+                )
+                send_btn = gr.Button(
+                    "",
+                    variant="primary",
+                    size="sm",
+                    scale=0,
+                    min_width=36,
+                    elem_id="cd-send-btn",
+                )
         gr.HTML(
-            "<div class='cd-hint-text'>Click &#x1F399; inside the box to record voice directly into the text input, edit if needed, then press Send (&uarr;).</div>",
+            "<div class='cd-hint-text'>Type a question, click an example above, or use the microphone on the right to dictate.</div>",
             elem_id="cd-hint",
         )
         asr_notice = gr.Markdown(value="", visible=False, elem_id="cd-asr")
@@ -726,6 +793,17 @@ def build_demo() -> gr.Blocks:
             inputs=[composer, chatbot, reply_lang, clf_state, mode_state, voice_cache_state],
             outputs=[chatbot, composer, asr_notice],
             api_name="handle_chat_submit",
+        ).then(
+            fn=lambda: {},
+            inputs=None,
+            outputs=[voice_cache_state],
+            api_name=False,
+        )
+        send_btn.click(
+            fn=handle_chat_submit,
+            inputs=[composer, chatbot, reply_lang, clf_state, mode_state, voice_cache_state],
+            outputs=[chatbot, composer, asr_notice],
+            api_name=False,
         ).then(
             fn=lambda: {},
             inputs=None,

@@ -228,8 +228,15 @@ def test_voice_record_writes_transcript_into_composer(monkeypatch):
     assert notice_upd["visible"] is False
 
     demo = app_mod.build_demo()
-    deps = demo.get_config_file().get("dependencies", [])
-    assert any(any(t[1] == "stop_recording" for t in d.get("targets", [])) for d in deps)
+    cfg = demo.get_config_file()
+    deps = cfg.get("dependencies", [])
+    by_eid = {c.get("props", {}).get("elem_id"): c for c in cfg.get("components", []) if c.get("props", {}).get("elem_id")}
+    assert by_eid["cd-mic-btn"]["props"].get("value") == ""
+    assert by_eid["cd-send-btn"]["props"].get("value") == ""
+    assert by_eid["cd-composer"]["props"].get("submit_btn") is False
+    assert any(tuple(t) == (by_eid["cd-mic-btn"]["id"], "click") for d in deps for t in d.get("targets", []))
+    assert any(t[1] == "stop_recording" for d in deps for t in d.get("targets", []))
+    assert any(tuple(t) == (by_eid["cd-send-btn"]["id"], "click") for d in deps for t in d.get("targets", []))
     is_open, drawer_upd = app_mod._toggle_voice_drawer(False)
     assert is_open is True and drawer_upd["visible"] is True
     is_open2, drawer_upd2 = app_mod._toggle_voice_drawer(True)
