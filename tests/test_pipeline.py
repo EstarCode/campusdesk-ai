@@ -188,6 +188,36 @@ def test_audio_fallback_cleans_temp_file_on_gpu_error(tmp_path: Path, monkeypatc
         assert not temp_wav.exists()
 
 
+def test_audio_loader_ffmpeg_fallback_for_webm(tmp_path: Path, monkeypatch):
+    import io
+    import types
+    import soundfile as sf
+
+    fake_webm = tmp_path / "mic_note.webm"
+    fake_webm.write_bytes(b"WEBM")
+    buf = io.BytesIO()
+    sf.write(buf, np.zeros(1600, dtype=np.float32), 16000, format="WAV", subtype="PCM_16")
+    wav_bytes = buf.getvalue()
+
+    real_sf_read = sf.read
+
+    def _sf_read(target, *args, **kwargs):
+        if isinstance(target, (str, Path)):
+            raise RuntimeError("libsndfile cannot decode webm")
+        return real_sf_read(target, *args, **kwargs)
+
+    monkeypatch.setattr("src.speech.transcription.sf.read", _sf_read)
+    monkeypatch.setattr("src.speech.transcription.shutil.which", lambda _cmd: "ffmpeg")
+    monkeypatch.setattr(
+        "src.speech.transcription.subprocess.run",
+        lambda *args, **kwargs: types.SimpleNamespace(stdout=wav_bytes),
+    )
+
+    arr, sr = SpeechTranscriber.load_audio_16k(fake_webm)
+    assert sr == 16000
+    assert len(arr) == 1600
+
+
 def test_metric_recomputation_rejects_matching_wrong_answers():
     pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
     fake_records = []

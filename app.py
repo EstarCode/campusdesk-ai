@@ -43,9 +43,9 @@ APP_THEME = gr.themes.Base(
 
 APP_CSS = """
 .gradio-container {
-    max-width: 780px !important;
+    max-width: 800px !important;
     margin: 0 auto !important;
-    padding: 0.5rem 1.25rem 0.9rem 1.25rem !important;
+    padding: 0.65rem 1.25rem 0.75rem 1.25rem !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 footer {
@@ -55,8 +55,10 @@ footer {
     display: flex !important;
     align-items: center !important;
     flex-wrap: nowrap !important;
-    gap: 0.5rem !important;
-    padding: 0.25rem 0 0.5rem 0 !important;
+    gap: 0.55rem !important;
+    padding: 0.25rem 0 0.65rem 0 !important;
+    margin-bottom: 0.3rem !important;
+    border-bottom: 1px solid var(--border-color-primary) !important;
     flex-grow: 0 !important;
 }
 #cd-brand {
@@ -64,11 +66,25 @@ footer {
     flex: 0 0 auto !important;
     width: auto !important;
 }
+.cd-brand-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
 .cd-title {
-    font-size: 1.02rem;
+    font-size: 1.04rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     color: var(--body-text-color);
+}
+.cd-badge {
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 0.14rem 0.52rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color-primary);
+    background: var(--background-fill-secondary);
+    color: var(--body-text-color-subdued);
 }
 #cd-topbar > .form {
     flex: 0 0 auto !important;
@@ -80,9 +96,9 @@ footer {
 }
 #cd-lang {
     flex: 0 0 auto !important;
-    width: 148px !important;
-    min-width: 136px !important;
-    max-width: 165px !important;
+    width: 150px !important;
+    min-width: 132px !important;
+    max-width: 168px !important;
     background: transparent !important;
 }
 #cd-lang .wrap {
@@ -96,7 +112,8 @@ footer {
     height: 34px !important;
     border-radius: 999px !important;
     font-size: 0.84rem !important;
-    padding: 0 0.9rem !important;
+    font-weight: 500 !important;
+    padding: 0 0.95rem !important;
     box-shadow: none !important;
 }
 #cd-chat {
@@ -111,19 +128,20 @@ footer {
 }
 #cd-chat .bubble-wrap {
     background: transparent !important;
-    padding: 0.25rem 0 !important;
+    padding: 0.35rem 0 !important;
 }
 #cd-chat .thought-group {
     border-radius: 14px !important;
+    border: 1px solid var(--border-color-primary) !important;
     background: var(--background-fill-secondary) !important;
-    padding: 0.5rem 0.85rem !important;
-    margin: 0.2rem 0 0.45rem 0 !important;
+    padding: 0.55rem 0.9rem !important;
+    margin: 0.25rem 0 0.5rem 0 !important;
 }
 #cd-chat .bubble.bot-row {
     max-width: 100% !important;
 }
 #cd-chat .user-row.bubble {
-    max-width: 80% !important;
+    max-width: 82% !important;
 }
 #cd-chat .bot,
 #cd-chat .bot .message-bubble-border {
@@ -137,25 +155,31 @@ footer {
 }
 #cd-chat .user {
     border-radius: 20px !important;
-    border: none !important;
+    border: 1px solid var(--border-color-primary) !important;
     padding: 0.65rem 1.05rem !important;
     font-size: 0.95rem !important;
     line-height: 1.55 !important;
 }
 #cd-chat .examples {
-    padding: 0.75rem 0 0 0 !important;
+    padding: 0.85rem 0 0 0 !important;
     gap: 0.65rem !important;
-    max-width: 720px !important;
+    max-width: 740px !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 #cd-chat .example {
-    padding: 0.72rem 0.95rem !important;
+    padding: 0.78rem 1rem !important;
     border-radius: 14px !important;
     border: 1px solid var(--border-color-primary) !important;
     background: var(--background-fill-secondary) !important;
     flex-direction: row !important;
     align-items: center !important;
+    text-align: left !important;
     box-shadow: none !important;
+    transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease !important;
+}
+#cd-chat .example:hover {
+    border-color: var(--neutral-400) !important;
+    transform: translateY(-1px) !important;
 }
 #cd-chat .example-icons-grid {
     display: none !important;
@@ -165,28 +189,36 @@ footer {
 }
 #cd-chat .example-text {
     font-size: 0.88rem !important;
-    line-height: 1.35 !important;
+    line-height: 1.4 !important;
 }
 .cd-empty {
     text-align: center;
-    padding: 2.25rem 1rem 0.5rem 1rem;
+    padding: 1.85rem 1rem 0.45rem 1rem;
 }
 .cd-empty h2 {
     margin: 0;
-    font-size: 1.6rem;
+    font-size: 1.7rem;
     font-weight: 600;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
+}
+.cd-empty p {
+    margin: 0.4rem auto 0 auto;
+    max-width: 520px;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--body-text-color-subdued);
 }
 #cd-composer {
-    border-radius: 24px !important;
+    border-radius: 26px !important;
     border: 1px solid var(--border-color-primary) !important;
     background: var(--block-background-fill) !important;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-    padding: 0.25rem 0.45rem !important;
-    margin-top: 0.35rem !important;
+    padding: 0.3rem 0.5rem !important;
+    margin-top: 0.3rem !important;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 #cd-composer:focus-within {
+    border-color: var(--neutral-400) !important;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.09) !important;
 }
 #cd-composer .full-container {
@@ -214,13 +246,41 @@ footer {
     background: var(--button-primary-background-fill-hover) !important;
 }
 #cd-asr {
-    font-size: 0.78rem !important;
-    opacity: 0.74;
+    font-size: 0.8rem !important;
+    opacity: 0.85;
     padding: 0.25rem 0.85rem 0 0.85rem !important;
+}
+#cd-hint {
+    text-align: center;
+    padding: 0.28rem 0.5rem 0 0.5rem !important;
+}
+.cd-hint-text {
+    font-size: 0.77rem;
+    color: var(--body-text-color-subdued);
+    opacity: 0.82;
+}
+@media (max-width: 640px) {
+    .gradio-container {
+        padding: 0.5rem 0.75rem !important;
+    }
+    .cd-badge {
+        display: none;
+    }
+    #cd-chat .examples {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    #cd-chat .user-row.bubble {
+        max-width: 92% !important;
+    }
 }
 """
 
-UI_EMPTY_PLACEHOLDER = "<div class='cd-empty'><h2>How can I help?</h2></div>"
+UI_EMPTY_PLACEHOLDER = (
+    "<div class='cd-empty'>"
+    "<h2>How can I help?</h2>"
+    "<p>Ask about 2026 ZIT bursary deadlines, eligibility, required documents, or fees in English or Nigerian Pidgin.</p>"
+    "</div>"
+)
 
 STARTER_PROMPTS = [
     {"text": "I fit still apply on 12 June 2026? Which paper I need carry?"},
@@ -472,7 +532,10 @@ def build_demo() -> gr.Blocks:
         selected_example_state = gr.State(value="")
 
         with gr.Row(elem_id="cd-topbar"):
-            gr.HTML(f"<span class='cd-title'>{APP_TITLE}</span>", elem_id="cd-brand")
+            gr.HTML(
+                f"<div class='cd-brand-wrap'><span class='cd-title'>{APP_TITLE}</span><span class='cd-badge'>ZIT Bursary</span></div>",
+                elem_id="cd-brand",
+            )
             reply_lang = gr.Dropdown(
                 choices=available_language_choices(),
                 value="Auto",
@@ -511,7 +574,7 @@ def build_demo() -> gr.Blocks:
 
         composer = gr.MultimodalTextbox(
             sources=["microphone", "upload"],
-            file_types=["audio", ".webm"],
+            file_types=["audio", ".webm", ".wav", ".mp3", ".ogg", ".m4a"],
             file_count="single",
             interactive=True,
             lines=1,
@@ -520,6 +583,10 @@ def build_demo() -> gr.Blocks:
             show_label=False,
             submit_btn=True,
             elem_id="cd-composer",
+        )
+        gr.HTML(
+            "<div class='cd-hint-text'>Record or upload a voice note, then press Send (&uarr;) or Enter to transcribe &amp; ask.</div>",
+            elem_id="cd-hint",
         )
         asr_notice = gr.Markdown(value="", visible=False, elem_id="cd-asr")
 

@@ -1,5 +1,8 @@
+import io
 import logging
 import re
+import shutil
+import subprocess
 from math import gcd
 from pathlib import Path
 from typing import Dict, Optional, Tuple
@@ -83,14 +86,27 @@ class SpeechTranscriber:
         try:
             data, sr = sf.read(str(audio_path), dtype="float32", always_2d=False)
         except Exception:
-            import miniaudio
+            try:
+                import miniaudio
 
-            decoded = miniaudio.decode_file(
-                str(audio_path), output_format=miniaudio.SampleFormat.FLOAT32
-            )
-            sr = decoded.sample_rate
-            arr = np.asarray(decoded.samples, dtype=np.float32)
-            data = arr.reshape(-1, decoded.nchannels).mean(axis=1) if decoded.nchannels > 1 else arr
+                decoded = miniaudio.decode_file(
+                    str(audio_path), output_format=miniaudio.SampleFormat.FLOAT32
+                )
+                sr = decoded.sample_rate
+                arr = np.asarray(decoded.samples, dtype=np.float32)
+                data = arr.reshape(-1, decoded.nchannels).mean(axis=1) if decoded.nchannels > 1 else arr
+            except Exception as decode_err:
+                ffmpeg_bin = shutil.which("ffmpeg")
+                if not ffmpeg_bin:
+                    raise RuntimeError(
+                        "Unsupported audio container; install ffmpeg or upload WAV, MP3, FLAC, or OGG."
+                    ) from decode_err
+                proc = subprocess.run(
+                    [ffmpeg_bin, "-v", "error", "-i", str(audio_path), "-ac", "1", "-ar", "16000", "-f", "wav", "pipe:1"],
+                    check=True,
+                    capture_output=True,
+                )
+                data, sr = sf.read(io.BytesIO(proc.stdout), dtype="float32", always_2d=False)
 
         if data.ndim > 1:
             data = np.mean(data, axis=1)
