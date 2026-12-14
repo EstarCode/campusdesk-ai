@@ -1,4 +1,5 @@
 import logging
+import re
 from math import gcd
 from pathlib import Path
 from typing import Optional, Tuple
@@ -20,6 +21,19 @@ from src.config import (
 from src.generation.hf_client import transcribe_audio_hf
 
 logger = logging.getLogger(__name__)
+
+_PIDGIN_NEGATION_FIXES: Tuple[Tuple[re.Pattern, str], ...] = (
+    (re.compile(r"\b(deadline|time)\s+don'?t\s+pass\b", re.IGNORECASE), r"\1 don pass"),
+    (re.compile(r"\b(deadline|time)\s+don'?t\s+reach\b", re.IGNORECASE), r"\1 don reach"),
+    (re.compile(r"\b(portal|office)\s+don'?t\s+close\b", re.IGNORECASE), r"\1 don close"),
+)
+
+
+def repair_pidgin_negation(transcript: str) -> str:
+    text = transcript or ""
+    for pattern, replacement in _PIDGIN_NEGATION_FIXES:
+        text = pattern.sub(replacement, text)
+    return text
 
 
 class SpeechTranscriber:
@@ -114,7 +128,7 @@ class SpeechTranscriber:
                 remote_transcript = transcribe_audio_hf(str(path_obj), model_id=hf_model_id)
                 if remote_transcript:
                     return (
-                        remote_transcript,
+                        repair_pidgin_negation(remote_transcript),
                         f"Transcribed ({duration_s:.1f}s) via Hugging Face ASR ({hf_model_id}).",
                         False,
                     )
@@ -124,7 +138,7 @@ class SpeechTranscriber:
                 {"array": audio_array, "sampling_rate": sr},
                 generate_kwargs={"task": "transcribe", "language": "en"},
             )
-            transcript = (result.get("text") or "").strip()
+            transcript = repair_pidgin_negation((result.get("text") or "").strip())
             if not transcript:
                 return "", "ASR returned an empty transcript. Please use the text box fallback.", True
 

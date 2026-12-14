@@ -151,6 +151,15 @@ def test_speech_privacy_deletes_temp_audio_and_handles_silence(tmp_path: Path):
     assert not silent_wav.exists()
 
 
+def test_pidgin_asr_negation_repair():
+    from src.speech.transcription import repair_pidgin_negation
+
+    assert repair_pidgin_negation("if deadline don't pass") == "if deadline don pass"
+    assert repair_pidgin_negation("check if deadline don pass") == "check if deadline don pass"
+    assert repair_pidgin_negation("I don't have my ID") == "I don't have my ID"
+    assert repair_pidgin_negation("I don't pass the exam") == "I don't pass the exam"
+
+
 def test_metric_recomputation_rejects_matching_wrong_answers():
     pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
     fake_records = []
