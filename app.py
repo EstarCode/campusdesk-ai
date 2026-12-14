@@ -1,3 +1,15 @@
+try:
+    import spaces
+except ImportError:
+    class _LocalSpaces:
+        @staticmethod
+        def GPU(func=None, **_kwargs):
+            if func is not None:
+                return func
+            return lambda f: f
+
+    spaces = _LocalSpaces()
+
 import logging
 import os
 import re
@@ -294,6 +306,11 @@ def _extract_audio_path(file_item: Any) -> Optional[str]:
     return getattr(file_item, "path", None)
 
 
+@spaces.GPU(duration=60)
+def _run_gpu_transcribe(audio_filepath: str) -> Tuple[str, str]:
+    return handle_transcribe(audio_filepath)
+
+
 def handle_composer_audio(
     payload: Optional[Dict[str, Any]],
     voice_cache: Optional[Dict[str, str]] = None,
@@ -303,7 +320,7 @@ def handle_composer_audio(
     audio_path = _extract_audio_path(payload["files"][0])
     if not audio_path:
         return gr.skip(), gr.skip(), gr.skip()
-    transcript, status_msg = handle_transcribe(audio_path)
+    transcript, status_msg = _run_gpu_transcribe(audio_path)
     existing_text = (payload.get("text") or "").strip()
     merged = f"{existing_text} {transcript}".strip() if existing_text and transcript else (transcript or existing_text)
     updated_cache = dict(voice_cache or {})
@@ -357,6 +374,7 @@ def _append_turn(
     return messages
 
 
+@spaces.GPU(duration=90)
 def handle_chat_submit(
     payload: Optional[Union[Dict[str, Any], str]],
     history: Optional[List[Dict[str, Any]]],
@@ -398,6 +416,17 @@ def handle_chat_submit(
     return updated, {"text": "", "files": []}, gr.update(value="", visible=False)
 
 
+@spaces.GPU(duration=90)
+def _run_gpu_turn(
+    history: Optional[List[Dict[str, Any]]],
+    query: str,
+    reply_language: str,
+    classifier_choice: str,
+    response_mode: str,
+) -> List[Dict[str, Any]]:
+    return _append_turn(history, query, reply_language, classifier_choice, response_mode)
+
+
 def handle_example_select(
     history: Optional[List[Dict[str, Any]]],
     reply_language: str,
@@ -412,7 +441,7 @@ def handle_example_select(
     query = _STARTER_BY_DISPLAY.get(raw_val, raw_val).strip()
     if not query:
         return list(history or []), gr.update(value="", visible=False)
-    updated = _append_turn(history, query, reply_language, classifier_choice, response_mode)
+    updated = _run_gpu_turn(history, query, reply_language, classifier_choice, response_mode)
     return updated, gr.update(value="", visible=False)
 
 
