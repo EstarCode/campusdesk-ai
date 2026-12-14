@@ -6,14 +6,12 @@ Diagnostic record of failures observed on the baseline LLM run (`evaluation/actu
 
 ## Baseline Metrics (`evaluation/actual_outputs/e2e_results.jsonl`, n=24)
 
-| Metric | Result |
-|---|---|
-| Evidence Recall@3 | `1.0000` (20/20) |
-| Valid Citations | `7/24` (`29.2%`) |
-| Supported Answers | `4/20` (`20.0%`) |
-| Handling Unknowns | `1/8` (`12.5%`) |
-| Cross-Language Parity | `1/12` (`8.3%`) |
-| Mean Latency | `45.25s` / query (CPU) |
+- **Evidence Recall@3:** `1.0000` (`20/20`)
+- **Valid Citations:** `7/24` (`29.2%`)
+- **Supported Answers:** `4/20` (`20.0%`)
+- **Handling Unknowns:** `1/8` (`12.5%`)
+- **Cross-Language Parity:** `1/12` (`8.3%`)
+- **Mean Latency:** `45.25s` / query (CPU)
 
 Retrieval returned required evidence in top-3 for all 20 answerable and partly answerable prompts; observed errors occurred in response generation, citation parsing, amendment ordering, and Pidgin ASR decoding.
 
@@ -57,5 +55,5 @@ Retrieval returned required evidence in top-3 for all 20 answerable and partly a
   - `P09-EN` (*late appeal process*) & `P11-EN` (*off-campus IT hostel refund*): Neither topic is covered in `N01`–`N09`, yet small LLMs fabricated affirmative/negative policies (`1/8` unknown handling).
   - `V04` (Nigerian Pidgin audio): Intended phrase `"if deadline don pass"` (*has already passed*) transcribed via `openai/whisper-small` as `"if deadline don't pass"` (*has not passed*).
 - **Root Cause:** Unconstrained small LMs extrapolated beyond top-3 evidence on silent clauses; Whisper mapped the Pidgin perfective aspect marker `don` to English `don't`.
-- **Fixes Applied:** Added clause-level coverage gating (`detect_uncovered_clauses()`) to abstain or flag gaps with empty citations/steps when unsupported, and wired `app.py` to place Whisper output into an editable text composer (instead of auto-submitting voice directly) alongside `delete_after=True`.
-- **Observed Outcome:** `Handling Unknowns` improved from `1/8` to `8/8` in `evaluation/verified_outputs/verified_results.jsonl`, and users can review/edit voice transcripts in the composer before submission.
+- **Fixes Applied:** Added clause-level coverage gating (`detect_uncovered_clauses()`) to abstain or flag gaps with empty citations/steps when unsupported, added `repair_pidgin_negation()` in `src/speech/transcription.py` alongside `delete_after=True`, and showed transcripts in chat bubbles for verification.
+- **Observed Outcome:** `Handling Unknowns` improved from `1/8` to `8/8` in `evaluation/verified_outputs/verified_results.jsonl`, and Pidgin negation drift (`don pass` vs. `don't pass`) is repaired deterministically before query execution.

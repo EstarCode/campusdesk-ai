@@ -23,23 +23,19 @@ Synthetic bilingual (English and Nigerian Pidgin) dataset for intent classificat
 
 ## Files
 
-| File | Description |
-|---|---|
-| `intent_dataset.csv` | 136 labelled intent requests across 4 classes (`88` train / `24` val / `24` test) |
-| `processed/passages.jsonl` | 17 passages chunked from 9 synthetic policy sources (`N01-P01` through `N09-R06`) |
-| `manifests/source_manifest.csv` | Document metadata, versions, formats, and amendment links (`N02 -> N01`, `N04 -> N03`) |
-| `raw/pdf/` | 8 synthetic ZIT bursary PDF notices (`N01`–`N08`) |
-| `raw/csv/bursary_fees_and_tiers.csv` | Synthetic ZIT fee and grant tier schedule (`N09`) |
+- **`intent_dataset.csv`:** `136` labelled intent requests across `4` classes (`88` train / `24` val / `24` test).
+- **`processed/passages.jsonl`:** `17` passages chunked from `9` synthetic policy sources (`N01-P01` through `N09-R06`).
+- **`manifests/source_manifest.csv`:** Document metadata, versions, formats, and amendment links (`N02 -> N01`, `N04 -> N03`).
+- **`raw/pdf/`:** `8` synthetic ZIT bursary PDF notices (`N01`–`N08`).
+- **`raw/csv/bursary_fees_and_tiers.csv`:** Synthetic ZIT fee and grant tier schedule (`N09`).
 
 ## Split & Class Distribution
 
-| Property | Count |
-|---|---|
-| Total intent samples | 136 (68 English, 68 Nigerian Pidgin) |
-| Samples per intent class | 34 (`deadlines`, `eligibility`, `required_documents`, `fees`) |
-| Split counts | 88 train / 24 validation / 24 test (6 per class in val/test) |
-| Request families | 64 total, 0 family overlap across splits |
-| Knowledge sources | 9 fictional ZIT documents (8 PDFs + 1 CSV fee table) |
+- **Total intent samples:** `136` (`68` English, `68` Nigerian Pidgin)
+- **Samples per intent class:** `34` each for `deadlines`, `eligibility`, `required_documents`, and `fees`
+- **Split counts:** `88` train / `24` validation / `24` test (`6` per class in validation and test)
+- **Request families:** `64` total with `0` family overlap across splits
+- **Knowledge sources:** `9` fictional ZIT documents (`8` PDFs and `1` CSV fee table)
 
 ## Scope & Privacy
 

@@ -25,24 +25,20 @@ Fine-tuned `Davlan/afro-xlmr-small` checkpoint for 4-class intent routing on Eng
 
 ## Model Summary
 
-| Property | Value |
-|---|---|
-| Base model | `Davlan/afro-xlmr-small` |
-| Classes | `deadlines`, `eligibility`, `required_documents`, `fees` |
-| Languages | English (`en`), Nigerian Pidgin (`pcm`) |
-| Dataset size | 136 synthetic samples (88 train / 24 val / 24 test; 0 family overlap) |
-| Validation Macro-F1 (n=24) | `1.0000` |
-| Test Macro-F1 (n=24) | `1.0000` |
-| CPU latency | `55.436 ms` per query |
+- **Base model:** `Davlan/afro-xlmr-small`
+- **Classes:** `deadlines`, `eligibility`, `required_documents`, `fees`
+- **Languages:** English (`en`) and Nigerian Pidgin (`pcm`)
+- **Dataset size:** `136` synthetic samples (`88` train / `24` val / `24` test; `0` family overlap)
+- **Validation Macro-F1 (`n=24`):** `1.0000`
+- **Test Macro-F1 (`n=24`):** `1.0000`
+- **CPU latency:** `55.436 ms` per query
 
 ## Intent Classes
 
-| Label | Scope | Example |
-|---|---|---|
-| `deadlines` | Dates, windows, submission cutoffs | "When is the deadline to apply?" |
-| `eligibility` | Academic level, CGPA, scholarship caps | "Am I eligible for bursary?" |
-| `required_documents` | Mandatory attachments, formats, affidavits | "Wetin dem need make I submit?" |
-| `fees` | Application charges, stipends, tiers | "How much bursary money I go get?" |
+- **`deadlines`:** Application dates, windows, and submission cutoffs (for example, *"When is the deadline to apply?"*).
+- **`eligibility`:** Academic level, CGPA thresholds, and external scholarship caps (for example, *"Am I eligible for bursary?"*).
+- **`required_documents`:** Mandatory attachments, formats, and affidavits (for example, *"Wetin dem need make I submit?"*).
+- **`fees`:** Application charges, stipends, and grant tiers (for example, *"How much bursary money I go get?"*).
 
 ## Training Configuration
 
@@ -56,10 +52,8 @@ Fine-tuned `Davlan/afro-xlmr-small` checkpoint for 4-class intent routing on Eng
 
 ## Baseline Comparison (Synthetic Test Split, n=24)
 
-| Model | Val Macro-F1 | Test Macro-F1 | Latency / Query | Test Errors |
-|---|---:|---:|---:|---:|
-| `TF-IDF + LogisticRegression` (`char_wb`, `C=2.0`) | `0.8325` | `0.9143` | `0.096 ms` | 2 (`REQ-031`, `REQ-032`) |
-| `Davlan/afro-xlmr-small` (fine-tuned) | `1.0000` | `1.0000` | `55.436 ms` | 0 |
+- **`TF-IDF + LogisticRegression` (`char_wb`, `C=2.0`):** `0.8325` validation Macro-F1, `0.9143` test Macro-F1, `0.096 ms` per query, `2` errors (`REQ-031`, `REQ-032`).
+- **`Davlan/afro-xlmr-small` (fine-tuned):** `1.0000` validation Macro-F1, `1.0000` test Macro-F1, `55.436 ms` per query, `0` errors.
 
 On the 24-sample synthetic held-out split, the fine-tuned encoder resolved the two boundary errors (`REQ-031`, `REQ-032`, which paired time-window constraints with document terms) at higher CPU inference cost (`55.436 ms` vs `0.096 ms`).
 
