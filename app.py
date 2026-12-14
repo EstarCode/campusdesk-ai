@@ -315,7 +315,7 @@ def _transcribe_with_fallback(audio_filepath: str) -> Tuple[str, str]:
             transcript, status_msg = _run_gpu_transcribe(audio_filepath)
             if transcript:
                 return transcript, status_msg
-        except RuntimeError:
+        except Exception:
             logger.warning("ZeroGPU audio worker unavailable; falling back to CPU Whisper.", exc_info=True)
         return handle_transcribe(audio_filepath, allow_zerogpu_cuda=False, delete_after=False)
     finally:
