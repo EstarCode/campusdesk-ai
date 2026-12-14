@@ -644,18 +644,19 @@ def _append_turn(
             classifier_choice=classifier_choice,
             response_mode=response_mode,
         )
-        cited_label = ", ".join(resp.grounded.cited_passage_ids) if resp.grounded.cited_passage_ids else "No direct match"
-        messages.append(
-            {
-                "role": "assistant",
-                "content": _format_sources_markdown(resp),
-                "metadata": {
-                    "title": f"Sources · {cited_label}",
-                    "duration": round(resp.total_latency_ms / 1000.0, 2),
-                    "status": "done",
-                },
-            }
-        )
+        if resp.top_passages:
+            cited_label = ", ".join(resp.grounded.cited_passage_ids) if resp.grounded.cited_passage_ids else "No direct match"
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": _format_sources_markdown(resp),
+                    "metadata": {
+                        "title": f"Sources · {cited_label}",
+                        "duration": round(resp.total_latency_ms / 1000.0, 2),
+                        "status": "done",
+                    },
+                }
+            )
         messages.append({"role": "assistant", "content": _format_answer_markdown(resp)})
     except Exception:
         logger.exception("Failed to process CampusMind chat turn")

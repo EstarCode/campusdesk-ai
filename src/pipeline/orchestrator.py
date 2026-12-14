@@ -5,6 +5,7 @@ from src.amendments.resolver import resolve_amendments
 from src.classification.classifier import get_classifier
 from src.config import (
     DEFAULT_DEPLOYED_CLASSIFIER,
+    INTENT_LABELS,
     TOP_K_PASSAGES,
     TRANSLATION_LANGUAGE_CHOICES,
     get_hf_token,
@@ -12,9 +13,14 @@ from src.config import (
 from src.generation.answer_generator import HFInferenceGenerator, get_generator
 from src.generation.hf_client import translate_text_hf
 from src.grounding.citation_validator import validate_and_clean_citations
+from src.pipeline.conversation import (
+    build_conversational_answer,
+    detect_conversational_turn,
+    strip_conversational_prefix,
+)
 from src.pipeline.query_planner import plan_query
 from src.retrieval.retriever import get_retriever
-from src.schemas import AssistantResponse, GroundedAnswer, ReplyLanguage
+from src.schemas import AssistantResponse, GroundedAnswer, IntentPrediction, ReplyLanguage
 
 
 def _localize_grounded_answer(
@@ -57,12 +63,35 @@ def answer_question(
     total_start = time.perf_counter()
 
     orig_plan = plan_query(query, use_subquery_fusion=use_subquery_fusion)
+    conv_type = detect_conversational_turn(orig_plan.original_query)
+    if conv_type is not None:
+        conv_grounded = build_conversational_answer(conv_type, reply_language)
+        conv_intent = IntentPrediction(
+            label="deadlines",
+            confidence=1.0,
+            probabilities={label: round(1.0 / len(INTENT_LABELS), 4) for label in INTENT_LABELS},
+            model_used="Conversational router",
+            latency_ms=0.0,
+        )
+        total_ms = (time.perf_counter() - total_start) * 1000.0
+        return AssistantResponse(
+            query=orig_plan.original_query,
+            reply_language=reply_language,
+            query_plan=orig_plan,
+            intent=conv_intent,
+            top_passages=[],
+            amendment_notes=[],
+            grounded=conv_grounded,
+            total_latency_ms=round(total_ms, 2),
+        )
+
     is_extra_lang = reply_language in TRANSLATION_LANGUAGE_CHOICES
     has_token = bool(get_hf_token())
 
-    working_query = orig_plan.original_query
+    stripped_query = strip_conversational_prefix(orig_plan.original_query)
+    working_query = stripped_query or orig_plan.original_query
     if is_extra_lang and has_token:
-        translated_q = translate_text_hf(orig_plan.original_query, "English", preserve_citations=False)
+        translated_q = translate_text_hf(working_query, "English", preserve_citations=False)
         if translated_q:
             working_query = translated_q
 

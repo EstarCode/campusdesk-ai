@@ -11,7 +11,8 @@ PIDGIN_MARKERS = {
 PIDGIN_PHRASES = (
     "i fit", "no fit", "fit still", "need carry", "go pay", "go do", "go open",
     "be di", "for dis", "wey i", "wey e", "don close", "don loss", "fit apply",
-    "which day", "make student",
+    "which day", "make student", "how far", "how body", "how you dey",
+    "una well done", "wetin dey happen", "wetin you sabi", "wetin you fit",
 )
 
 _CLAUSE_SPLIT_RE = re.compile(

@@ -281,3 +281,54 @@ def test_metric_recomputation_rejects_matching_wrong_answers():
     assert agg["metrics"]["consistency_across_languages"]["denominator"] == 12
     assert agg["metrics"]["handling_unknowns"]["denominator"] == 8
     assert agg["metrics"]["supported_answers"]["denominator"] == 20
+
+
+def test_conversational_turns_and_greeting_prefixed_queries():
+    from app import handle_chat_submit
+    from src.pipeline.orchestrator import answer_question
+
+    resp_hello = answer_question("hello", reply_language="English", response_mode="verified")
+    assert resp_hello.top_passages == []
+    assert resp_hello.grounded.cited_passage_ids == []
+    assert resp_hello.grounded.citation_warnings == []
+    assert "campusmind ai" in resp_hello.grounded.answer.lower()
+
+    resp_pidgin = answer_question("How far", reply_language="Nigerian Pidgin", response_mode="verified")
+    assert resp_pidgin.top_passages == []
+    assert "wetin you wan ask" in resp_pidgin.grounded.answer.lower()
+
+    resp_thanks = answer_question("thank you very much!", reply_language="English", response_mode="verified")
+    assert resp_thanks.top_passages == []
+    assert "welcome" in resp_thanks.grounded.answer.lower()
+
+    resp_help = answer_question("What can you do?", reply_language="English", response_mode="verified")
+    assert resp_help.top_passages == []
+    assert "bursary" in resp_help.grounded.answer.lower()
+
+    resp_mixed = answer_question(
+        "Hello, when does the 2026 bursary close?",
+        reply_language="English",
+        response_mode="verified",
+    )
+    assert "10 June 2026" in resp_mixed.grounded.answer
+    assert "N02-P01" in resp_mixed.grounded.cited_passage_ids
+    assert resp_mixed.grounded.missing_information == "None"
+
+    resp_desk = answer_question("Where is the helpdesk?", reply_language="English", response_mode="verified")
+    assert "Room 14" in resp_desk.grounded.answer
+    assert "N07-P01" in resp_desk.grounded.cited_passage_ids
+
+    resp_oos = answer_question(
+        "Hello, what is the capital city of Nigeria?",
+        reply_language="English",
+        response_mode="verified",
+    )
+    assert resp_oos.grounded.cited_passage_ids == []
+    assert resp_oos.grounded.missing_information != "None"
+
+    ui_hist, _, ui_notice = handle_chat_submit({"text": "Hello!", "files": []}, [], "Auto", "encoder", "verified")
+    assert len(ui_hist) == 2
+    assert ui_hist[0]["role"] == "user"
+    assert ui_hist[1]["role"] == "assistant"
+    assert "campusmind ai" in ui_hist[1]["content"].lower()
+    assert ui_notice["visible"] is False

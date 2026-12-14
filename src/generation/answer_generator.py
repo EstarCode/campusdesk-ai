@@ -213,6 +213,8 @@ _SYNONYMS = {
     "located": "room",
     "place": "room",
     "visit": "room",
+    "helpdesk": "room",
+    "desk": "room",
     "time": "hours",
     "hour": "hours",
     "owe": "hold",
