@@ -208,21 +208,69 @@ footer {
     line-height: 1.45;
     color: var(--body-text-color-subdued);
 }
-#cd-composer {
+#cd-composer-shell {
     border-radius: 26px !important;
     border: 1px solid var(--border-color-primary) !important;
     background: var(--block-background-fill) !important;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
-    padding: 0.3rem 0.5rem !important;
+    padding: 0.25rem 0.5rem !important;
     margin-top: 0.3rem !important;
+    gap: 0 !important;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-#cd-composer:focus-within {
+#cd-composer-shell:focus-within {
     border-color: var(--neutral-400) !important;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.09) !important;
 }
+#cd-voice-drawer {
+    border-bottom: 1px solid var(--border-color-primary) !important;
+    padding: 0.25rem 0.35rem 0.45rem 0.35rem !important;
+    margin-bottom: 0.2rem !important;
+    background: transparent !important;
+}
+#cd-composer-row {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 0.25rem !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}
+#cd-composer-row > .form,
+#cd-composer-shell > .form {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+#cd-mic-btn {
+    flex: 0 0 auto !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 1.05rem !important;
+    margin-left: 0.15rem !important;
+}
+#cd-mic-btn:hover {
+    background: var(--background-fill-secondary) !important;
+    border-color: var(--border-color-primary) !important;
+}
+#cd-composer {
+    flex: 1 1 auto !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
 #cd-composer .full-container {
-    padding: 0.15rem 0.2rem !important;
+    padding: 0.1rem 0.15rem !important;
     border: none !important;
 }
 #cd-composer .input-wrapper {
@@ -251,18 +299,17 @@ footer {
     padding: 0.25rem 0.85rem 0 0.85rem !important;
 }
 #cd-voice {
-    max-width: 440px !important;
-    margin: 0.35rem auto 0 auto !important;
-    border-radius: 18px !important;
-    border: 1px solid var(--border-color-primary) !important;
-    background: var(--background-fill-secondary) !important;
-    padding: 0.15rem 0.65rem !important;
+    width: 100% !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
     box-shadow: none !important;
 }
 #cd-voice .wrap,
 #cd-voice .empty {
     min-height: 44px !important;
-    padding: 0.2rem 0.4rem !important;
+    padding: 0.2rem 0.35rem !important;
     background: transparent !important;
     border: none !important;
 }
@@ -561,12 +608,18 @@ def handle_clear():
     return [], {"text": "", "files": []}, gr.update(value="", visible=False)
 
 
+def _toggle_voice_drawer(is_open: bool):
+    next_open = not bool(is_open)
+    return next_open, gr.update(visible=next_open)
+
+
 def build_demo() -> gr.Blocks:
     with gr.Blocks(title=APP_TITLE, fill_height=True) as demo:
         clf_state = gr.State(value=DEFAULT_DEPLOYED_CLASSIFIER)
         mode_state = gr.State(value=DEFAULT_RESPONSE_MODE)
         voice_cache_state = gr.State(value={})
         selected_example_state = gr.State(value="")
+        voice_open_state = gr.State(value=False)
 
         with gr.Row(elem_id="cd-topbar"):
             gr.HTML(
@@ -599,9 +652,9 @@ def build_demo() -> gr.Blocks:
             examples=STARTER_PROMPTS,
             container=False,
             scale=1,
-            height="54vh",
-            min_height=260,
-            max_height="64vh",
+            height="58vh",
+            min_height=280,
+            max_height="68vh",
             layout="bubble",
             group_consecutive_messages=True,
             buttons=["copy"],
@@ -609,37 +662,63 @@ def build_demo() -> gr.Blocks:
             elem_id="cd-chat",
         )
 
-        composer = gr.MultimodalTextbox(
-            sources=["upload"],
-            file_types=["audio", ".webm", ".wav", ".mp3", ".ogg", ".m4a"],
-            file_count="single",
-            interactive=True,
-            lines=1,
-            max_lines=6,
-            placeholder="Ask any bursary question in English or Nigerian Pidgin...",
-            show_label=False,
-            submit_btn=True,
-            elem_id="cd-composer",
-        )
-        voice_recorder = gr.Audio(
-            sources=["microphone"],
-            type="filepath",
-            show_label=False,
-            container=False,
-            editable=False,
-            buttons=[],
-            elem_id="cd-voice",
-        )
+        with gr.Column(elem_id="cd-composer-shell"):
+            with gr.Row(visible=False, elem_id="cd-voice-drawer") as voice_drawer:
+                voice_recorder = gr.Audio(
+                    sources=["microphone"],
+                    type="filepath",
+                    show_label=False,
+                    container=False,
+                    editable=False,
+                    buttons=[],
+                    elem_id="cd-voice",
+                )
+            with gr.Row(elem_id="cd-composer-row"):
+                mic_toggle_btn = gr.Button(
+                    "🎙",
+                    variant="secondary",
+                    size="sm",
+                    scale=0,
+                    min_width=38,
+                    elem_id="cd-mic-btn",
+                )
+                composer = gr.MultimodalTextbox(
+                    sources=["upload"],
+                    file_types=["audio", ".webm", ".wav", ".mp3", ".ogg", ".m4a"],
+                    file_count="single",
+                    interactive=True,
+                    container=False,
+                    scale=1,
+                    lines=1,
+                    max_lines=6,
+                    placeholder="Ask any bursary question in English or Nigerian Pidgin...",
+                    show_label=False,
+                    submit_btn=True,
+                    elem_id="cd-composer",
+                )
         gr.HTML(
-            "<div class='cd-hint-text'>Record with the mic to write your question into the box automatically, review or edit if needed, then press Send (&uarr;).</div>",
+            "<div class='cd-hint-text'>Click &#x1F399; inside the box to record voice directly into the text input, edit if needed, then press Send (&uarr;).</div>",
             elem_id="cd-hint",
         )
         asr_notice = gr.Markdown(value="", visible=False, elem_id="cd-asr")
 
+        mic_toggle_btn.click(
+            fn=_toggle_voice_drawer,
+            inputs=[voice_open_state],
+            outputs=[voice_open_state, voice_drawer],
+            queue=False,
+            api_name=False,
+        )
         voice_recorder.stop_recording(
             fn=handle_voice_record,
             inputs=[voice_recorder, composer],
             outputs=[composer, voice_recorder, asr_notice],
+            api_name=False,
+        ).then(
+            fn=lambda: (False, gr.update(visible=False)),
+            inputs=None,
+            outputs=[voice_open_state, voice_drawer],
+            queue=False,
             api_name=False,
         )
         composer.submit(
@@ -671,9 +750,9 @@ def build_demo() -> gr.Blocks:
             outputs=[chatbot, composer, asr_notice],
             api_name=False,
         ).then(
-            fn=lambda: ({}, None),
+            fn=lambda: ({}, None, False, gr.update(visible=False)),
             inputs=None,
-            outputs=[voice_cache_state, voice_recorder],
+            outputs=[voice_cache_state, voice_recorder, voice_open_state, voice_drawer],
             api_name=False,
         )
     return demo

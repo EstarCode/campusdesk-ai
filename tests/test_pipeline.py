@@ -230,6 +230,10 @@ def test_voice_record_writes_transcript_into_composer(monkeypatch):
     demo = app_mod.build_demo()
     deps = demo.get_config_file().get("dependencies", [])
     assert any(any(t[1] == "stop_recording" for t in d.get("targets", [])) for d in deps)
+    is_open, drawer_upd = app_mod._toggle_voice_drawer(False)
+    assert is_open is True and drawer_upd["visible"] is True
+    is_open2, drawer_upd2 = app_mod._toggle_voice_drawer(True)
+    assert is_open2 is False and drawer_upd2["visible"] is False
 
 
 def test_metric_recomputation_rejects_matching_wrong_answers():
