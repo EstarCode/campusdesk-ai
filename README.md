@@ -30,6 +30,48 @@ Bilingual (English and Nigerian Pidgin) text and voice Retrieval-Augmented Gener
 
 ## Architecture
 
+```text
+ Student question (typed text or voice note)
+    |
+    v
+ +-------------------+      audio file
+ |  Speech model     |<--------------------  mic recording
+ |  Whisper ASR      |      (editable transcript shown before submit,
+ |  whisper-small    |       temp audio deleted after use)
+ +---------+---------+
+           | text in English or Nigerian Pidgin
+           v
+ +-------------------+      +---------------------------+
+ |  Query planner    |      |  Retriever                |
+ |  language detect  |      |  e5 embeddings + BM25     |
+ |  clause splitting |      |  intent bonus, top-3      |
+ +---------+---------+      +-------------+-------------+
+           |                              ^
+           v                              |
+ +-------------------+                    |
+ | Intent classifier |----- predicted ----+
+ | Afro-XLM-R small  |      intent
+ | (TF-IDF baseline) |
+ +---------+---------+
+           |
+           v
+ +-------------------+      +---------------------------+
+ | Amendment resolver|----->|  Response generator       |
+ | date / CGPA / bank|      |  verified / hf / llm      |
+ | checks            |      |  bilingual answer+steps   |
+ +-------------------+      +-------------+-------------+
+                                          |
+                                          v
+                            +---------------------------+
+                            |  Citation validator       |
+                            |  drops unretrieved IDs    |
+                            +-------------+-------------+
+                                          |
+                                          v
+                     Answer with [passage IDs], next steps,
+                     and an expandable Sources drawer
+```
+
 | Stage | Module | Role |
 |---|---|---|
 | Voice ASR | `src/speech/transcription.py` | Remote HF Whisper (`HF_TOKEN`) or local `openai/whisper-small` with immediate temp audio deletion |
