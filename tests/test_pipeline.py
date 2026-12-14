@@ -172,6 +172,20 @@ def test_pidgin_asr_negation_repair():
     assert repair_pidgin_negation("I don't pass the exam") == "I don't pass the exam"
 
 
+def test_audio_fallback_cleans_temp_file_on_gpu_error(tmp_path: Path, monkeypatch):
+    import app as app_mod
+
+    temp_wav = tmp_path / "voice_note.wav"
+    temp_wav.write_bytes(b"RIFF")
+    monkeypatch.setattr(app_mod, "_run_gpu_transcribe", lambda _p: (_ for _ in ()).throw(RuntimeError("No CUDA GPUs")))
+    monkeypatch.setattr(app_mod, "handle_transcribe", lambda _p, allow_zerogpu_cuda=False, delete_after=True: ("What is the deadline?", ""))
+
+    transcript, notice = app_mod._transcribe_with_fallback(str(temp_wav))
+    assert transcript == "What is the deadline?"
+    assert notice == ""
+    assert not temp_wav.exists()
+
+
 def test_metric_recomputation_rejects_matching_wrong_answers():
     pairs = json.loads(GOLD_ANSWERS_PATH.read_text(encoding="utf-8"))
     fake_records = []

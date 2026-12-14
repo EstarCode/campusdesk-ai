@@ -13,6 +13,7 @@ except ImportError:
 import logging
 import os
 import re
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import gradio as gr
@@ -252,9 +253,13 @@ def _clean_display_text(text: str) -> str:
     return _INLINE_CITATION_RE.sub("", text).strip()
 
 
-def handle_transcribe(audio_filepath: str) -> Tuple[str, str]:
-    transcriber = get_transcriber()
-    transcript, status_msg, had_error = transcriber.transcribe(audio_filepath, delete_after=True)
+def handle_transcribe(
+    audio_filepath: str,
+    allow_zerogpu_cuda: bool = False,
+    delete_after: bool = True,
+) -> Tuple[str, str]:
+    transcriber = get_transcriber(allow_zerogpu_cuda=allow_zerogpu_cuda)
+    transcript, status_msg, had_error = transcriber.transcribe(audio_filepath, delete_after=delete_after)
     if not had_error and transcript:
         return transcript, ""
     if "silent" in status_msg.lower() or "short" in status_msg.lower():
@@ -301,7 +306,21 @@ def _extract_audio_path(file_item: Any) -> Optional[str]:
 
 @spaces.GPU(duration=60)
 def _run_gpu_transcribe(audio_filepath: str) -> Tuple[str, str]:
-    return handle_transcribe(audio_filepath)
+    return handle_transcribe(audio_filepath, allow_zerogpu_cuda=True, delete_after=False)
+
+
+def _transcribe_with_fallback(audio_filepath: str) -> Tuple[str, str]:
+    try:
+        try:
+            transcript, status_msg = _run_gpu_transcribe(audio_filepath)
+            if transcript:
+                return transcript, status_msg
+        except RuntimeError:
+            logger.warning("ZeroGPU audio worker unavailable; falling back to CPU Whisper.", exc_info=True)
+        return handle_transcribe(audio_filepath, allow_zerogpu_cuda=False, delete_after=False)
+    finally:
+        if audio_filepath:
+            Path(audio_filepath).unlink(missing_ok=True)
 
 
 def handle_composer_audio(
@@ -313,7 +332,7 @@ def handle_composer_audio(
     audio_path = _extract_audio_path(payload["files"][0])
     if not audio_path:
         return gr.skip(), gr.skip(), gr.skip()
-    transcript, status_msg = _run_gpu_transcribe(audio_path)
+    transcript, status_msg = _transcribe_with_fallback(audio_path)
     existing_text = (payload.get("text") or "").strip()
     merged = f"{existing_text} {transcript}".strip() if existing_text and transcript else (transcript or existing_text)
     updated_cache = dict(voice_cache or {})
@@ -385,7 +404,7 @@ def handle_chat_submit(
                 if cached:
                     transcript, status_msg = cached, ""
                 else:
-                    transcript, status_msg = _run_gpu_transcribe(audio_path)
+                    transcript, status_msg = _transcribe_with_fallback(audio_path)
                 if not transcript:
                     return (
                         list(history or []),

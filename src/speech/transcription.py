@@ -2,7 +2,7 @@ import logging
 import re
 from math import gcd
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 import soundfile as sf
@@ -38,11 +38,11 @@ def repair_pidgin_negation(transcript: str) -> str:
 
 
 class SpeechTranscriber:
-    def __init__(self, model_id: str = ASR_MODEL_ID):
+    def __init__(self, model_id: str = ASR_MODEL_ID, allow_zerogpu_cuda: bool = True):
         self.model_id = model_id
         self.hf_model_id = HF_INFERENCE_ASR_MODEL_ID
         self.use_hf_api = is_hf_asr_enabled()
-        self.device = resolve_torch_device(allow_zerogpu_cuda=True)
+        self.device = resolve_torch_device(allow_zerogpu_cuda=allow_zerogpu_cuda)
         self.dtype = torch.float16 if self.device == "cuda" else torch.float32
         self.processor = None
         self.model = None
@@ -163,11 +163,17 @@ class SpeechTranscriber:
                     pass
 
 
-_ASR_INSTANCE: Optional[SpeechTranscriber] = None
+_ASR_INSTANCES: Dict[Tuple[str, bool], SpeechTranscriber] = {}
 
 
-def get_transcriber(model_id: str = ASR_MODEL_ID) -> SpeechTranscriber:
-    global _ASR_INSTANCE
-    if _ASR_INSTANCE is None:
-        _ASR_INSTANCE = SpeechTranscriber(model_id=model_id)
-    return _ASR_INSTANCE
+def get_transcriber(
+    model_id: str = ASR_MODEL_ID,
+    allow_zerogpu_cuda: bool = True,
+) -> SpeechTranscriber:
+    key = (model_id, allow_zerogpu_cuda)
+    if key not in _ASR_INSTANCES:
+        _ASR_INSTANCES[key] = SpeechTranscriber(
+            model_id=model_id,
+            allow_zerogpu_cuda=allow_zerogpu_cuda,
+        )
+    return _ASR_INSTANCES[key]
