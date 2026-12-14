@@ -165,8 +165,9 @@ footer {
 }
 #cd-chat .examples {
     padding: 0.85rem 0 0 0 !important;
+    margin: 0 auto !important;
     gap: 0.65rem !important;
-    max-width: 740px !important;
+    max-width: 660px !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-auto-rows: 1fr !important;
 }
@@ -396,25 +397,104 @@ footer {
 }
 """
 
-UI_EMPTY_PLACEHOLDER = (
-    "<div class='cd-empty'>"
-    "<h2>How can I help?</h2>"
-    "<p>Ask about 2026 ZIT bursary deadlines, eligibility, required documents, or fees in English or Nigerian Pidgin.</p>"
-    "</div>"
-)
+UI_LOCALE_DATA: Dict[str, Dict[str, Any]] = {
+    "Auto": {
+        "heading": "How can I help?",
+        "subtitle": "Ask about 2026 ZIT bursary deadlines, documents, eligibility, or fees.",
+        "placeholder": "Ask a bursary question in English or Nigerian Pidgin...",
+        "voice_cap": "Voice note — record, speak clearly, then stop to insert",
+        "hint": "Type a question, click a sample above, or use the microphone on the right.",
+        "examples": [
+            {"text": "When does the 2026 bursary close?"},
+            {"text": "Which paper I need carry apply?"},
+        ],
+    },
+    "English": {
+        "heading": "How can I help?",
+        "subtitle": "Ask about 2026 ZIT bursary deadlines, documents, eligibility, or fees.",
+        "placeholder": "Ask a bursary question in English...",
+        "voice_cap": "Voice note — record, speak clearly, then stop to insert",
+        "hint": "Type a question, click a sample above, or use the microphone on the right.",
+        "examples": [
+            {"text": "When does the 2026 bursary close?"},
+            {"text": "What documents are required to apply?"},
+        ],
+    },
+    "Nigerian Pidgin": {
+        "heading": "How I fit help you?",
+        "subtitle": "Ask about 2026 ZIT bursary closing date, papers, eligibility, or fees.",
+        "placeholder": "Ask bursary question for Nigerian Pidgin...",
+        "voice_cap": "Voice note — press Record, talk well, then Stop to write am",
+        "hint": "Type question, pick sample above, or use mic button on the right.",
+        "examples": [
+            {"text": "When 2026 bursary go close?"},
+            {"text": "Which paper I need carry apply?"},
+        ],
+    },
+    "Hausa": {
+        "heading": "Ta yaya zan taimaka?",
+        "subtitle": "Tambayi game da wa'adi, takardu, cancanta, ko kudaden bursary na 2026.",
+        "placeholder": "Yi tambayar bursary da Hausa...",
+        "voice_cap": "Sakon murya — danna Record, yi magana, sannan Stop",
+        "hint": "Rubuta tambaya, zabi misali a sama, ko yi amfani da makirufo.",
+        "examples": [
+            {"text": "Yaushe tallafin bursary na 2026 zai rufe?"},
+            {"text": "Wadanne takardu ake bukata don nema?"},
+        ],
+    },
+    "Yoruba": {
+        "heading": "Báwo ni mo ṣe lè ràn ọ́ lọ́wọ́?",
+        "subtitle": "Beere nípa ọjọ́ ìparí, àwọn ìwé, ìtóye, tàbí owó búúsárì 2026.",
+        "placeholder": "Beere ìbéèrè búúsárì ní Yorùbá...",
+        "voice_cap": "Ohùn — tẹ Record, sọ̀rọ̀ kedere, kí o sì tẹ Stop",
+        "hint": "Kọ ìbéèrè, yan àpẹẹrẹ lókè, tàbí lo bọtìnì ohùn.",
+        "examples": [
+            {"text": "Ìgbà wo ni búúsárì 2026 máa parí?"},
+            {"text": "Àwọn ìwé wo ni a nílò fún ìforúkọsílẹ̀?"},
+        ],
+    },
+    "Igbo": {
+        "heading": "Kedu ka m ga-esi nyere gị aka?",
+        "subtitle": "Jụọ maka ụbọchị mmechi, akwụkwọ, ntozu, ma ọ bụ ụgwọ bursary 2026.",
+        "placeholder": "Jụọ ajụjụ bursary n'Igbo...",
+        "voice_cap": "Olu — pịa Record, kwuo nke ọma, wee pịa Stop",
+        "hint": "Dee ajụjụ, họrọ ihe atụ n'elu, ma ọ bụ jiri igwe okwu.",
+        "examples": [
+            {"text": "Kedu mgbe bursary 2026 ga-emechi?"},
+            {"text": "Kedu akwụkwọ dị mkpa maka itinye akwụkwọ?"},
+        ],
+    },
+    "French": {
+        "heading": "Comment puis-je vous aider ?",
+        "subtitle": "Questions sur les délais, documents, conditions ou frais de la bourse ZIT 2026.",
+        "placeholder": "Posez votre question en français...",
+        "voice_cap": "Note vocale — appuyez sur Record, parlez, puis Stop",
+        "hint": "Écrivez une question, choisissez un exemple ou utilisez le micro.",
+        "examples": [
+            {"text": "Quand clôture la bourse ZIT 2026 ?"},
+            {"text": "Quels documents sont requis pour postuler ?"},
+        ],
+    },
+}
 
-STARTER_PROMPTS = [
-    {"text": "I fit still apply on 12 June 2026? Which paper I need carry?"},
-    {"text": "I am a 300-level Engineering student with 2.35 CGPA and no external scholarship. Am I eligible?"},
-    {"text": "If my ZIT Student ID card don loss, how much I go pay for replacement?"},
-    {"text": "Does the bursary office refund hostel accommodation fees during industrial training?"},
-]
+
+def _locale_bundle(reply_language: Optional[str]) -> Dict[str, Any]:
+    return UI_LOCALE_DATA.get(reply_language or "Auto", UI_LOCALE_DATA["Auto"])
+
+
+def _format_empty_placeholder(reply_language: Optional[str]) -> str:
+    bundle = _locale_bundle(reply_language)
+    return f"<div class='cd-empty'><h2>{bundle['heading']}</h2><p>{bundle['subtitle']}</p></div>"
+
+
+UI_EMPTY_PLACEHOLDER = _format_empty_placeholder("Auto")
+STARTER_PROMPTS = UI_LOCALE_DATA["Auto"]["examples"]
 
 _STARTER_BY_DISPLAY = {
-    "Deadline & documents": STARTER_PROMPTS[0]["text"],
-    "CGPA eligibility": STARTER_PROMPTS[1]["text"],
-    "Lost ID replacement fee": STARTER_PROMPTS[2]["text"],
-    "Off-campus hostel refund": STARTER_PROMPTS[3]["text"],
+    "Deadline & documents": "I fit still apply on 12 June 2026? Which paper I need carry?",
+    "CGPA eligibility": "I am a 300-level Engineering student with 2.35 CGPA and no external scholarship. Am I eligible?",
+    "Lost ID replacement fee": "If my ZIT Student ID card don loss, how much I go pay for replacement?",
+    "Off-campus hostel refund": "Does the bursary office refund hostel accommodation fees during industrial training?",
 }
 
 
@@ -671,6 +751,19 @@ def _toggle_voice_drawer(is_open: bool):
     return next_open, gr.update(visible=next_open)
 
 
+def handle_language_change(reply_language: str):
+    bundle = _locale_bundle(reply_language)
+    return (
+        gr.update(
+            examples=[dict(item) for item in bundle["examples"]],
+            placeholder=_format_empty_placeholder(reply_language),
+        ),
+        gr.update(placeholder=bundle["placeholder"]),
+        gr.update(value=f"<div class='cd-voice-cap'>{bundle['voice_cap']}</div>"),
+        gr.update(value=f"<div class='cd-hint-text'>{bundle['hint']}</div>"),
+    )
+
+
 def build_demo() -> gr.Blocks:
     with gr.Blocks(title=APP_TITLE, fill_height=True) as demo:
         clf_state = gr.State(value=DEFAULT_DEPLOYED_CLASSIFIER)
@@ -722,7 +815,7 @@ def build_demo() -> gr.Blocks:
 
         with gr.Column(elem_id="cd-composer-shell"):
             with gr.Row(visible=False, elem_id="cd-voice-drawer") as voice_drawer:
-                gr.HTML("<div class='cd-voice-cap'>Voice note — press Record, speak clearly, then Stop to write into the box</div>")
+                voice_cap_html = gr.HTML(f"<div class='cd-voice-cap'>{UI_LOCALE_DATA['Auto']['voice_cap']}</div>")
                 voice_recorder = gr.Audio(
                     sources=["microphone"],
                     type="filepath",
@@ -742,7 +835,7 @@ def build_demo() -> gr.Blocks:
                     scale=1,
                     lines=1,
                     max_lines=6,
-                    placeholder="Ask any bursary question in English or Nigerian Pidgin...",
+                    placeholder=UI_LOCALE_DATA["Auto"]["placeholder"],
                     show_label=False,
                     submit_btn=False,
                     elem_id="cd-composer",
@@ -763,11 +856,19 @@ def build_demo() -> gr.Blocks:
                     min_width=36,
                     elem_id="cd-send-btn",
                 )
-        gr.HTML(
-            "<div class='cd-hint-text'>Type a question, click an example above, or use the microphone on the right to dictate.</div>",
+        hint_html = gr.HTML(
+            f"<div class='cd-hint-text'>{UI_LOCALE_DATA['Auto']['hint']}</div>",
             elem_id="cd-hint",
         )
         asr_notice = gr.Markdown(value="", visible=False, elem_id="cd-asr")
+
+        reply_lang.change(
+            fn=handle_language_change,
+            inputs=[reply_lang],
+            outputs=[chatbot, composer, voice_cap_html, hint_html],
+            queue=False,
+            api_name=False,
+        )
 
         mic_toggle_btn.click(
             fn=_toggle_voice_drawer,

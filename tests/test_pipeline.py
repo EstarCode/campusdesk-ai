@@ -74,15 +74,24 @@ def test_deployment_server_binding_and_hf_space_downloads(monkeypatch):
 
 
 def test_chat_ui_submit_example_and_clear():
-    from app import build_demo, handle_chat_submit, handle_clear, handle_example_select
+    from app import build_demo, handle_chat_submit, handle_clear, handle_example_select, handle_language_change
 
     demo = build_demo()
     assert type(demo).__name__ == "Blocks"
     cfg = demo.get_config_file()
     deps = cfg.get("dependencies", [])
-    assert not any(any(t[1] == "change" for t in d.get("targets", [])) for d in deps)
+    by_eid = {c.get("props", {}).get("elem_id"): c for c in cfg.get("components", []) if c.get("props", {}).get("elem_id")}
+    change_targets = [tuple(t) for d in deps for t in d.get("targets", []) if t[1] == "change"]
+    assert (by_eid["cd-composer"]["id"], "change") not in change_targets
+    assert (by_eid["cd-lang"]["id"], "change") in change_targets
     ex_deps = [d for d in deps if any(t[1] == "example_select" for t in d.get("targets", []))]
     assert ex_deps and ex_deps[0].get("inputs") == []
+    assert len(by_eid["cd-chat"]["props"].get("examples", [])) == 2
+    cb_upd, comp_upd, vcap_upd, hint_upd = handle_language_change("French")
+    assert len(cb_upd["examples"]) == 2
+    assert cb_upd["examples"][0]["text"] != by_eid["cd-chat"]["props"]["examples"][0]["text"]
+    assert "français" in comp_upd["placeholder"].lower()
+    assert "Record" in vcap_upd["value"] and hint_upd["value"]
     hist, comp, notice = handle_chat_submit(
         {"text": "I fit still apply on 12 June 2026? Which paper I need carry?", "files": []},
         [],
@@ -237,6 +246,9 @@ def test_voice_record_writes_transcript_into_composer(monkeypatch):
     assert any(tuple(t) == (by_eid["cd-mic-btn"]["id"], "click") for d in deps for t in d.get("targets", []))
     assert any(t[1] == "stop_recording" for d in deps for t in d.get("targets", []))
     assert any(tuple(t) == (by_eid["cd-send-btn"]["id"], "click") for d in deps for t in d.get("targets", []))
+    for loc_cfg in app_mod.UI_LOCALE_DATA.values():
+        assert len(loc_cfg["examples"]) == 2
+        assert all(len(item["text"]) <= 65 for item in loc_cfg["examples"])
     is_open, drawer_upd = app_mod._toggle_voice_drawer(False)
     assert is_open is True and drawer_upd["visible"] is True
     is_open2, drawer_upd2 = app_mod._toggle_voice_drawer(True)
