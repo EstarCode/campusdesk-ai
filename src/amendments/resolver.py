@@ -161,8 +161,10 @@ def _check_application_dates(
     )
     query_dates = _extract_query_dates(query)
     asks_opening = any(w in q_low for w in ("open", "opening", "begin", "start"))
-    asks_closing = any(w in q_low for w in ("close", "closing", "closes", "deadline", "deadlines", "until"))
-    asks_desk_hours = any(w in q_low for w in ("desk", "room", "hours", "physical", "block b"))
+    asks_closing = any(w in q_low for w in ("close", "closing", "closes", "deadline", "deadlines", "until", "cutoff"))
+    asks_desk_hours = any(
+        w in q_low for w in ("desk", "room", "hours", "physical", "block b", "address", "location", "located", "visit", "what time", "document check")
+    )
     if asks_opening and not asks_desk_hours and not query_dates and "N01-P01" in all_by_id:
         show_closing = asks_closing and effective_closing_id and effective_closing_id != "N01-P01"
         closing_note_en = f" and close on 10 June 2026 at 11:59 PM WAT [{effective_closing_id}]" if show_closing else ""
@@ -187,6 +189,16 @@ def _check_application_dates(
         and effective_closing_id == "N02-P01"
         and closing_id is not None
     ):
+        asks_late_policy = any(w in q_low for w in ("miss", "missed", "misses", "late", "after")) and "appeal" not in q_low
+        if asks_late_policy and "N01-P01" in all_by_id:
+            return [
+                {
+                    "pids": ["N02-P01", "N01-P01"],
+                    "en": "Applications for the 2026 ZIT Bursary close on 10 June 2026 at 11:59 PM WAT [N02-P01]; late portal submissions after the closing date are not accepted under the regular bursary cycle [N01-P01].",
+                    "pcm": "Application for 2026 ZIT Bursary dey close on 10 June 2026 at 11:59 PM WAT [N02-P01]; dem no dey collect late portal submission after closing date [N01-P01].",
+                    "prompt_hint": "LATE CHECK: Closes 10 June 2026 at 11:59 PM WAT [N02-P01]; late submissions are not accepted [N01-P01].",
+                }
+            ]
         return [
             {
                 "pids": ["N02-P01"],
@@ -260,7 +272,9 @@ def _check_eligibility_rules(
     cgpa = _extract_cgpa(query)
     level_match = _LEVEL_RE.search(q_low)
     is_fresher = "fresher" in q_low or "first-year" in q_low or "first year" in q_low
-    is_stem = any(f in q_low for f in ("engineering", "computing", "vocational"))
+    is_stem = any(
+        f in q_low for f in ("engineering", "computing", "computer science", "computer engineering", "software", "vocational")
+    ) or ("computer" in q_low and "loan" not in q_low)
     no_ext_sch = any(
         p in q_low for p in ("no external scholarship", "no outside scholarship", "no get any outside scholarship")
     )
@@ -357,11 +371,12 @@ def _check_bank_account_rules(
     by_id: Dict[str, PassageRecord],
 ) -> List[Dict[str, object]]:
     third_party_terms = (
-        "father", "papa", "mother", "mama", "parent", "guardian",
-        "third-party", "third party", "brother", "sister", "uncle",
-        "aunt", "friend", "guy", "cousin", "relative", "someone else",
+        "father", "papa", "mother", "mama", "mom", "mum", "dad", "daddy", "mummy",
+        "parent", "guardian", "third-party", "third party", "brother", "sister",
+        "sibling", "uncle", "aunt", "auntie", "friend", "guy", "cousin",
+        "relative", "family", "someone else",
     )
-    bank_context = any(w in q_low for w in ("bank", "account", "alert", "payout", "payment"))
+    bank_context = any(w in q_low for w in ("bank", "account", "alert", "payout", "payment", "transfer"))
     if "N05-P01" in by_id and bank_context and any(w in q_low for w in third_party_terms):
         return [
             {

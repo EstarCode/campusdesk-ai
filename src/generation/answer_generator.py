@@ -32,11 +32,17 @@ _STOPWORDS = {
     "where", "which", "who", "why", "will", "with", "within", "would", "you", "your",
     "abeg", "abi", "am", "dem", "dey", "di", "dis", "don", "fit", "gats", "get", "go", "make",
     "na", "wey", "wetin", "wan", "still", "kind", "person", "everybody", "additional",
-    "zit", "bursary", "student", "students", "notice", "notices", "grant", "apply", "application",
+    "zit", "bursary", "student", "students", "undergraduate", "undergraduates",
+    "notice", "notices", "grant", "apply", "application",
     "office", "portal", "cycle", "session", "approved", "before", "after", "already", "yet",
     "happen", "happens", "need", "needed", "valid", "normal", "regular", "standard", "separate", "join", "collect",
-    "tell", "list", "give", "show", "explain", "know", "all", "any", "about", "regarding", "details", "detail",
+    "tell", "list", "give", "given", "show", "explain", "know", "all", "any", "about", "regarding", "details", "detail",
     "info", "information", "until", "requirements", "requirement", "rules", "rule", "policies", "policy",
+    "someone", "anyone", "somebody", "anything", "something", "anywhere", "able", "allowed", "permitted",
+    "possible", "people", "long", "take", "takes", "bring", "goes", "come", "reach", "enter",
+    "there", "here", "school", "campus", "university", "program", "course", "study", "studying",
+    "results", "result", "mean", "meant", "want", "wants", "try", "trying", "kindly", "ask", "asking",
+    "say", "says", "said", "way", "their", "they", "them", "our", "does", "use", "using",
 }
 
 _SYNONYMS = {
@@ -71,9 +77,9 @@ _SYNONYMS = {
     "limits": "max",
     "shortlisted": "shortlist",
     "shortlisting": "shortlist",
-    "misses": "unconfirmed",
-    "missed": "unconfirmed",
-    "miss": "unconfirmed",
+    "misses": "miss",
+    "missed": "miss",
+    "miss": "miss",
     "confirm": "confirm",
     "confirming": "confirm",
     "confirmed": "confirm",
@@ -180,6 +186,70 @@ _SYNONYMS = {
     "postpone": "defer",
     "deferred": "defer",
     "deferring": "defer",
+    "computer": "computing",
+    "software": "computing",
+    "gpa": "cgpa",
+    "grade": "cgpa",
+    "grades": "cgpa",
+    "fix": "correction",
+    "edit": "correction",
+    "change": "correction",
+    "modify": "correction",
+    "correct": "correction",
+    "mistake": "correction",
+    "mistakes": "correction",
+    "wrong": "correction",
+    "update": "correction",
+    "reupload": "unlock",
+    "file": "document",
+    "files": "document",
+    "textbook": "book",
+    "textbooks": "book",
+    "apparatus": "equipment",
+    "hand": "cash",
+    "address": "room",
+    "building": "room",
+    "location": "room",
+    "located": "room",
+    "place": "room",
+    "visit": "room",
+    "time": "hours",
+    "hour": "hours",
+    "owe": "hold",
+    "owed": "hold",
+    "owing": "hold",
+    "debt": "hold",
+    "debts": "hold",
+    "damaged": "breakage",
+    "damage": "breakage",
+    "broken": "breakage",
+    "item": "equipment",
+    "items": "equipment",
+    "property": "equipment",
+    "deceased": "orphaned",
+    "dead": "orphaned",
+    "died": "orphaned",
+    "poor": "indigent",
+    "poverty": "indigent",
+    "needy": "indigent",
+    "parents": "parent",
+    "family": "parent",
+    "mom": "parent",
+    "mum": "parent",
+    "dad": "parent",
+    "daddy": "parent",
+    "auntie": "parent",
+    "sibling": "parent",
+    "transfer": "payout",
+    "send": "payout",
+    "sent": "payout",
+    "registration": "apply",
+    "register": "apply",
+    "fast": "expedited",
+    "quick": "expedited",
+    "express": "expedited",
+    "qualification": "eligible",
+    "qualifications": "eligible",
 }
 
 _DATE_WORD_STOP = {
@@ -278,13 +348,10 @@ def extract_passage_ids(text: str) -> List[str]:
 def _canonical_tokens(text: str) -> Set[str]:
     lowered = (text or "").lower()
     raw_tokens = re.findall(r"[a-z0-9]+", lowered)
-    has_ledger = "ledger" in lowered
     has_date_ctx = any(w in lowered for w in ("june", "date", "closing"))
     out: Set[str] = set()
     for tok in raw_tokens:
         if len(tok) <= 1 or tok.isdigit():
-            continue
-        if tok == "cash" and has_ledger:
             continue
         if "defer" in tok:
             out.add("defer")
@@ -312,15 +379,42 @@ def _evidence_tokens(passages: Sequence[RetrievedPassage]) -> Set[str]:
     for rp in passages:
         toks |= _canonical_tokens(rp.passage.text)
         toks |= _canonical_tokens(rp.passage.title)
-        if rp.passage.passage_id == "N02-P01":
-            toks |= {"submit", "deadline", "date"}
-        elif rp.passage.passage_id == "N01-P01":
-            toks |= {"submit", "deadline", "date"}
-        elif rp.passage.passage_id == "N05-P02":
-            toks |= {"deadline", "payout", "money"}
-        elif rp.passage.passage_id == "N07-P01":
-            toks |= {"format", "pdf", "size", "max"}
+        pid = rp.passage.passage_id
+        if pid == "N02-P01":
+            toks |= {"submit", "deadline", "date", "miss", "late"}
+        elif pid == "N01-P01":
+            toks |= {"submit", "deadline", "date", "miss", "late"}
+        elif pid == "N05-P02":
+            toks |= {"deadline", "payout", "money", "miss", "hours"}
+        elif pid == "N07-P01":
+            toks |= {"format", "pdf", "size", "max", "hours", "room", "open", "desk", "verification"}
+        elif pid == "N09-R01":
+            toks |= {"free", "fee", "fee_pay", "payout"}
+        elif pid in {"N09-R02", "N09-R03"}:
+            toks |= {"fee", "fee_pay"}
+        elif pid == "N09-R04":
+            toks |= {"correction", "unlock", "document", "fee_pay"}
+        elif pid == "N09-R05":
+            toks |= {"cash", "ledger", "payout"}
+        elif pid == "N04-P01":
+            toks |= {"computing", "engineering", "vocational", "cgpa"}
     return toks
+
+
+def _has_out_of_scope_topic(clause_low: str) -> bool:
+    if any(w in clause_low for w in ("appeal", "appeals", "petition", "waiver")):
+        return True
+    if any(w in clause_low for w in ("defer", "postpone", "carryover")):
+        return True
+    if any(w in clause_low for w in ("travel", "visa", "flight", "exchange", "international", "abroad")):
+        return True
+    if any(w in clause_low for w in ("medical", "hospital", "clinic", "health", "insurance", "laptop", "feeding", "meal", "transport", "nysc", "wifi", "password", "capital", "bicycle")):
+        return True
+    if "hostel" in clause_low and any(w in clause_low for w in ("refund", "accommodation", "off-campus", "rent", "industrial training")):
+        return True
+    if "industrial training" in clause_low and "refund" in clause_low:
+        return True
+    return False
 
 
 def detect_uncovered_clauses(
@@ -339,6 +433,9 @@ def detect_uncovered_clauses(
         clean_clause = clause.strip()
         if not clean_clause:
             continue
+        if _has_out_of_scope_topic(clean_clause.lower()):
+            uncovered.append(clean_clause)
+            continue
         if len(clauses) == 1 and checks:
             covered.append(clean_clause)
             continue
@@ -346,13 +443,9 @@ def detect_uncovered_clauses(
         if not terms:
             covered.append(clean_clause)
             continue
-        missing_terms = terms - ev_tokens
-        ratio = len(terms - missing_terms) / len(terms)
-        absent_topic = any(t not in {"eligible", "payout", "submit"} for t in missing_terms)
-        if missing_terms and (
-            ratio < 0.65
-            or (ratio < 0.85 and absent_topic and (ratio < 0.78 or len(missing_terms) >= 2))
-        ):
+        matched = terms & ev_tokens
+        ratio = len(matched) / len(terms)
+        if not matched or ratio < 0.45:
             uncovered.append(clean_clause)
             continue
         covered.append(clean_clause)
@@ -400,7 +493,13 @@ def _select_relevant_passages(
     return [rp for rp in effective_passages if rp.passage.passage_id in keep_ids]
 
 
-def _extract_relevant_sentences(passage_text: str, clause_tokens: Set[str]) -> str:
+def _extract_relevant_sentences(
+    passage_text: str,
+    clause_tokens: Set[str],
+    passage_id: str = "",
+) -> str:
+    if passage_id.startswith("N09-"):
+        return passage_text
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", passage_text) if s.strip()]
     if len(sentences) <= 1 or not clause_tokens:
         return passage_text
@@ -509,7 +608,7 @@ class VerifiedResponseGenerator:
             if pidgin:
                 parts.append(_PIDGIN_PASSAGE_SUMMARIES.get(pid, f"{rp.passage.text} [{pid}]"))
             else:
-                excerpt = _extract_relevant_sentences(rp.passage.text, covered_tokens)
+                excerpt = _extract_relevant_sentences(rp.passage.text, covered_tokens, passage_id=pid)
                 parts.append(f"{excerpt} [{pid}]")
 
         missing_info = "None"

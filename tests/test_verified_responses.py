@@ -140,3 +140,57 @@ def test_natural_user_queries_do_not_falsely_abstain(
     assert expected_snippet.lower() in resp.grounded.answer.lower()
     assert expected_citation in resp.grounded.cited_passage_ids
     assert resp.grounded.missing_information == "None"
+
+
+@pytest.mark.parametrize(
+    ("query", "lang", "expected_snippet", "expected_citation"),
+    [
+        ("Who qualifies to get this bursary?", "English", "200-level", "N03-P01"),
+        ("I am in computer science with a 2.3 GPA, can I apply?", "English", "Yes", "N04-P01"),
+        ("How can I fix or change a wrong document after I already submitted?", "English", "1,500", "N09-R04"),
+        ("How long will it take before they transfer the money to my account?", "English", "21 working days", "N05-P02"),
+        ("Do students have to pay any registration charge to apply?", "English", "Free", "N09-R01"),
+        ("Where is the office address and what time do they open for document checks?", "English", "Room 14", "N07-P01"),
+        ("What happens if I owe library fines or damaged hostel items?", "English", "Library", "N08-P01"),
+        ("My parents are deceased and our family has financial hardship, what extra paper do I need?", "English", "Affidavit", "N06-P01"),
+        ("How much money do they give for textbooks and lab equipment?", "English", "45,000", "N09-R06"),
+        ("Is the tuition relief grant given as cash in hand?", "English", "150,000", "N09-R05"),
+        ("How much is the fast 48-hour grade check and is normal check free?", "English", "2,500", "N09-R02"),
+        ("Can I use my auntie bank account or family account to receive payment?", "English", "No", "N05-P01"),
+        ("If I make mistake for paper wey I upload, how I fit change am?", "Nigerian Pidgin", "1,500", "N09-R04"),
+        ("How long e dey take before alert enter bank?", "Nigerian Pidgin", "21 working days", "N05-P02"),
+        ("I gats pay anything make I apply?", "Nigerian Pidgin", "Free", "N09-R01"),
+        ("Where di office dey and which time dem dey open?", "Nigerian Pidgin", "Room 14", "N07-P01"),
+        ("I owe library fine, e fit stop my bursary?", "Nigerian Pidgin", "Library", "N08-P01"),
+        ("My papa don die and we no get money, which paper I go add?", "Nigerian Pidgin", "Affidavit", "N06-P01"),
+        ("How much be money for textbook and lab equipment?", "Nigerian Pidgin", "45,000", "N09-R06"),
+    ],
+)
+def test_natural_paraphrases_answer_in_english_and_pidgin(
+    query: str,
+    lang: str,
+    expected_snippet: str,
+    expected_citation: str,
+):
+    resp = answer_question(query, reply_language=lang, response_mode="verified")
+    assert expected_snippet.lower() in resp.grounded.answer.lower()
+    assert expected_citation in resp.grounded.cited_passage_ids
+    assert resp.grounded.missing_information == "None"
+    assert resp.grounded.citation_warnings == []
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "How can a student submit a late appeal if they missed the closing date?",
+        "Can an approved student defer their grant to next year?",
+        "Is there a travel or visa allowance for exchange students?",
+        "Does the bursary cover hospital or medical insurance bills?",
+        "What is the capital city of Nigeria?",
+    ],
+)
+def test_out_of_scope_queries_abstain_cleanly(query: str):
+    resp = answer_question(query, reply_language="English", response_mode="verified")
+    assert resp.grounded.cited_passage_ids == []
+    assert resp.grounded.next_steps == []
+    assert resp.grounded.missing_information != "None"
