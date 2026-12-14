@@ -30,48 +30,6 @@ Bilingual (English and Nigerian Pidgin) text and voice Retrieval-Augmented Gener
 
 ## Architecture
 
-```text
- Student question (typed text or voice note)
-    |
-    v
- +-------------------+      audio file
- |  Speech model     |<--------------------  mic recording
- |  Whisper ASR      |      (editable transcript shown before submit,
- |  whisper-small    |       temp audio deleted after use)
- +---------+---------+
-           | text in English or Nigerian Pidgin
-           v
- +-------------------+      +---------------------------+
- |  Query planner    |      |  Retriever                |
- |  language detect  |      |  e5 embeddings + BM25     |
- |  clause splitting |      |  intent bonus, top-3      |
- +---------+---------+      +-------------+-------------+
-           |                              ^
-           v                              |
- +-------------------+                    |
- | Intent classifier |----- predicted ----+
- | Afro-XLM-R small  |      intent
- | (TF-IDF baseline) |
- +---------+---------+
-           |
-           v
- +-------------------+      +---------------------------+
- | Amendment resolver|----->|  Response generator       |
- | date / CGPA / bank|      |  verified / hf / llm      |
- | checks            |      |  bilingual answer+steps   |
- +-------------------+      +-------------+-------------+
-                                          |
-                                          v
-                            +---------------------------+
-                            |  Citation validator       |
-                            |  drops unretrieved IDs    |
-                            +-------------+-------------+
-                                          |
-                                          v
-                     Answer with [passage IDs], next steps,
-                     and an expandable Sources drawer
-```
-
 | Stage | Module | Role |
 |---|---|---|
 | Voice ASR | `src/speech/transcription.py` | Remote HF Whisper (`HF_TOKEN`) or local `openai/whisper-small` with immediate temp audio deletion |
@@ -139,8 +97,9 @@ Open `http://127.0.0.1:7860`. Models load from local cache by default (`CAMPUSMI
 
 ### Colab & Deployment
 
+- **Live Hugging Face Space:** [Estarcode/campusmind-ai](https://huggingface.co/spaces/Estarcode/campusmind-ai) (`sdk: gradio`, `sdk_version: 6.32.0`, `app_file: app.py`, ZeroGPU audio transcription).
 - **Google Colab:** Open [`notebooks/CampusMind_AI_Colab.ipynb`](notebooks/CampusMind_AI_Colab.ipynb) to run corpus verification, model comparison, evaluation checks, and an optional shareable Gradio instance.
-- **Hugging Face Spaces / Containers:** Configured via YAML (`sdk: gradio`, `app_file: app.py`). Setting `SPACE_ID` or `PORT` automatically binds `0.0.0.0` and enables Hub cache downloads in `src/config.py`.
+- **Containers / Self-Hosting:** Setting `SPACE_ID` or `PORT` automatically binds `0.0.0.0` and enables Hub cache downloads in `src/config.py`.
 
 ---
 

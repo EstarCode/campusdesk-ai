@@ -143,8 +143,8 @@ footer {
 }
 #cd-chat .examples {
     padding: 0.75rem 0 0 0 !important;
-    gap: 0.55rem !important;
-    max-width: 640px !important;
+    gap: 0.65rem !important;
+    max-width: 720px !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 #cd-chat .example {
@@ -222,25 +222,18 @@ footer {
 UI_EMPTY_PLACEHOLDER = "<div class='cd-empty'><h2>How can I help?</h2></div>"
 
 STARTER_PROMPTS = [
-    {
-        "display_text": "Deadline & documents",
-        "text": "I fit still apply on 12 June 2026? Which paper I need carry?",
-    },
-    {
-        "display_text": "CGPA eligibility",
-        "text": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no outside scholarship. Am I eligible?",
-    },
-    {
-        "display_text": "Lost ID replacement fee",
-        "text": "If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement, and which other compulsory papers I need?",
-    },
-    {
-        "display_text": "Off-campus hostel refund",
-        "text": "Does the bursary office refund hostel accommodation fees for students living off-campus during industrial training?",
-    },
+    {"text": "I fit still apply on 12 June 2026? Which paper I need carry?"},
+    {"text": "I am a full-time 300-level Engineering student with a 2.35 CGPA and no outside scholarship. Am I eligible?"},
+    {"text": "If my ZIT Student ID card don loss before I apply, wetin I go do and how much I go pay for replacement?"},
+    {"text": "Does the bursary office refund hostel accommodation fees during industrial training?"},
 ]
 
-_STARTER_BY_DISPLAY = {item["display_text"]: item["text"] for item in STARTER_PROMPTS}
+_STARTER_BY_DISPLAY = {
+    "Deadline & documents": STARTER_PROMPTS[0]["text"],
+    "CGPA eligibility": STARTER_PROMPTS[1]["text"],
+    "Lost ID replacement fee": STARTER_PROMPTS[2]["text"],
+    "Off-campus hostel refund": STARTER_PROMPTS[3]["text"],
+}
 
 
 def available_language_choices() -> List[str]:
@@ -374,7 +367,6 @@ def _append_turn(
     return messages
 
 
-@spaces.GPU(duration=90)
 def handle_chat_submit(
     payload: Optional[Union[Dict[str, Any], str]],
     history: Optional[List[Dict[str, Any]]],
@@ -393,7 +385,7 @@ def handle_chat_submit(
                 if cached:
                     transcript, status_msg = cached, ""
                 else:
-                    transcript, status_msg = handle_transcribe(audio_path)
+                    transcript, status_msg = _run_gpu_transcribe(audio_path)
                 if not transcript:
                     return (
                         list(history or []),
@@ -416,17 +408,6 @@ def handle_chat_submit(
     return updated, {"text": "", "files": []}, gr.update(value="", visible=False)
 
 
-@spaces.GPU(duration=90)
-def _run_gpu_turn(
-    history: Optional[List[Dict[str, Any]]],
-    query: str,
-    reply_language: str,
-    classifier_choice: str,
-    response_mode: str,
-) -> List[Dict[str, Any]]:
-    return _append_turn(history, query, reply_language, classifier_choice, response_mode)
-
-
 def handle_example_select(
     history: Optional[List[Dict[str, Any]]],
     reply_language: str,
@@ -441,7 +422,7 @@ def handle_example_select(
     query = _STARTER_BY_DISPLAY.get(raw_val, raw_val).strip()
     if not query:
         return list(history or []), gr.update(value="", visible=False)
-    updated = _run_gpu_turn(history, query, reply_language, classifier_choice, response_mode)
+    updated = _append_turn(history, query, reply_language, classifier_choice, response_mode)
     return updated, gr.update(value="", visible=False)
 
 
@@ -483,9 +464,9 @@ def build_demo() -> gr.Blocks:
             examples=STARTER_PROMPTS,
             container=False,
             scale=1,
-            height="68vh",
-            min_height=400,
-            max_height="74vh",
+            height="58vh",
+            min_height=280,
+            max_height="68vh",
             layout="bubble",
             group_consecutive_messages=True,
             buttons=["copy"],
@@ -497,21 +478,16 @@ def build_demo() -> gr.Blocks:
             sources=["microphone", "upload"],
             file_types=["audio", ".webm"],
             file_count="single",
+            interactive=True,
             lines=1,
             max_lines=6,
-            placeholder="Ask anything",
+            placeholder="Ask any bursary question in English or Nigerian Pidgin...",
             show_label=False,
             submit_btn=True,
             elem_id="cd-composer",
         )
         asr_notice = gr.Markdown(value="", visible=False, elem_id="cd-asr")
 
-        composer.change(
-            fn=handle_composer_audio,
-            inputs=[composer, voice_cache_state],
-            outputs=[composer, asr_notice, voice_cache_state],
-            api_name=False,
-        )
         composer.submit(
             fn=handle_chat_submit,
             inputs=[composer, chatbot, reply_lang, clf_state, mode_state, voice_cache_state],
@@ -560,7 +536,7 @@ def launch_demo(
 ) -> None:
     host, port = resolve_server_binding(server_name=server_name, server_port=server_port)
     demo = build_demo()
-    demo.queue(default_concurrency_limit=1, max_size=8)
+    demo.queue(default_concurrency_limit=4, max_size=64)
     demo.launch(
         share=share,
         server_name=host,
